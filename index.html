@@ -167,6 +167,22 @@ nav button.active{
  transform:scale(1.05);
 }
 
+.counter-actions{
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:flex-start;
+ gap:8px;
+ flex:0 0 auto;
+}
+.counter-actions .dhikr-audio-btn{
+ margin-top:0;
+ padding:8px 10px;
+ font-size:11px;
+ text-align:center;
+ white-space:normal;
+}
+
 .content{
  flex:1;
  min-width:0;
@@ -1043,7 +1059,12 @@ function render(){
 
   content.append(number,dhikr,details);
 
-  // زر استماع أسفل كل ذكر: يفتح التسجيل الكامل للصباح أو المساء بصوت مشاري العفاسي.
+  // زر الاستماع أسفل زر العد مباشرةً.
+  const counterActions = document.createElement("div");
+  counterActions.className = "counter-actions";
+  counterActions.appendChild(btn);
+
+  // يفتح التسجيل الكامل للصباح أو المساء بصوت مشاري العفاسي.
   const groupedAudioPages = {
    morning:"https://islamhouse.com/ar/audios/92368",
    evening:"https://islamhouse.com/ar/audios/327603"
@@ -1054,12 +1075,12 @@ function render(){
    listenLink.href = groupedAudioPages[page];
    listenLink.target = "_blank";
    listenLink.rel = "noopener noreferrer";
-   listenLink.textContent = "🎧 استمع بصوت الشيخ مشاري العفاسي";
+   listenLink.textContent = "🎧 استمع";
    listenLink.setAttribute("aria-label","فتح التسجيل الكامل لأذكار " + (page === "morning" ? "الصباح" : "المساء") + " بصوت الشيخ مشاري العفاسي");
-   content.appendChild(listenLink);
+   counterActions.appendChild(listenLink);
   }
 
-  card.append(btn,content);
+  card.append(counterActions,content);
 
   container.appendChild(card);
 
