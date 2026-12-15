@@ -192,6 +192,18 @@ nav button.active{
  line-height:1.8;
 }
 
+
+/* أزرار الاستماع لكل ذكر */
+.dhikr-audio-btn{
+ display:inline-flex;align-items:center;gap:7px;margin-top:12px;
+ border:1px solid #cfe2d3;border-radius:22px;padding:8px 14px;
+ background:#f1f7f1;color:#287451;font:700 13px Cairo,sans-serif;
+ cursor:pointer;transition:.2s
+}
+.dhikr-audio-btn:hover,.dhikr-audio-btn.is-playing{background:#287451;color:#fff;border-color:#287451}
+.dhikr-audio-btn:focus-visible{outline:3px solid #d6b65d;outline-offset:2px}
+.dhikr-audio-btn:disabled{opacity:.6;cursor:not-allowed}
+
 .card.done{
  border-right-color:#d0aa48;
  background:#fbfff8;
@@ -849,6 +861,62 @@ function save(){
  localStorage.setItem("adhkar_daily_progress",JSON.stringify(allDailyCounts));
 }
 
+
+/* تشغيل الذكر المحدد باستخدام الصوت العربي المتاح على الجهاز */
+let activeDhikrAudioKey = null;
+let activeDhikrAudioButton = null;
+
+function resetDhikrAudioButton(){
+ if(activeDhikrAudioButton){
+  activeDhikrAudioButton.classList.remove("is-playing");
+  activeDhikrAudioButton.textContent = "🔊 استمع للذكر";
+  activeDhikrAudioButton.setAttribute("aria-label","استمع إلى هذا الذكر");
+ }
+ activeDhikrAudioButton = null;
+ activeDhikrAudioKey = null;
+}
+
+function stopDhikrAudio(){
+ if("speechSynthesis" in window) window.speechSynthesis.cancel();
+ resetDhikrAudioButton();
+}
+
+function playDhikrAudio(text,key,button){
+ if(!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)){
+  alert("عذرًا، المتصفح لا يدعم القراءة الصوتية. جرّب فتح أذكاري في Chrome.");
+  return;
+ }
+ const synth = window.speechSynthesis;
+ if(activeDhikrAudioKey === key){
+  if(synth.paused){
+   synth.resume();
+   button.textContent = "⏸ إيقاف مؤقت";
+  }else if(synth.speaking){
+   synth.pause();
+   button.textContent = "▶ استكمال القراءة";
+  }
+  return;
+ }
+ synth.cancel();
+ resetDhikrAudioButton();
+ const utterance = new SpeechSynthesisUtterance(text);
+ utterance.lang = "ar-SA";
+ utterance.rate = 0.88;
+ utterance.pitch = 1;
+ const voices = synth.getVoices();
+ const arabicVoice = voices.find(v => /^ar(-|_)?SA/i.test(v.lang))
+  || voices.find(v => /^ar/i.test(v.lang));
+ if(arabicVoice) utterance.voice = arabicVoice;
+ activeDhikrAudioKey = key;
+ activeDhikrAudioButton = button;
+ button.classList.add("is-playing");
+ button.textContent = "⏸ إيقاف مؤقت";
+ button.setAttribute("aria-label","إيقاف القراءة مؤقتًا");
+ utterance.onend = resetDhikrAudioButton;
+ utterance.onerror = resetDhikrAudioButton;
+ synth.speak(utterance);
+}
+
 function render(){
  const container = document.getElementById("adhkar");
  const trackerView = document.getElementById("trackerView");
@@ -949,7 +1017,14 @@ function render(){
   details.textContent =
    "التكرار: " + item.count + " مرات | المصدر: " + item.source;
 
-  content.append(number,dhikr,details);
+  const audioBtn = document.createElement("button");
+  audioBtn.type = "button";
+  audioBtn.className = "dhikr-audio-btn";
+  audioBtn.textContent = "🔊 استمع للذكر";
+  audioBtn.setAttribute("aria-label","استمع إلى هذا الذكر");
+  audioBtn.onclick = () => playDhikrAudio(item.text,page+"_"+index,audioBtn);
+
+  content.append(number,dhikr,details,audioBtn);
 
   card.append(btn,content);
 
@@ -978,6 +1053,7 @@ function increment(index){
 
 function changePage(newPage){
 
+ stopDhikrAudio();
  page = newPage;
 
  document.getElementById("morningBtn")
