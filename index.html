@@ -1043,6 +1043,22 @@ function render(){
 
   content.append(number,dhikr,details);
 
+  // زر استماع أسفل كل ذكر: يفتح التسجيل الكامل للصباح أو المساء بصوت مشاري العفاسي.
+  const groupedAudioPages = {
+   morning:"https://islamhouse.com/ar/audios/92368",
+   evening:"https://islamhouse.com/ar/audios/327603"
+  };
+  if(groupedAudioPages[page]){
+   const listenLink = document.createElement("a");
+   listenLink.className = "dhikr-audio-btn";
+   listenLink.href = groupedAudioPages[page];
+   listenLink.target = "_blank";
+   listenLink.rel = "noopener noreferrer";
+   listenLink.textContent = "🎧 استمع بصوت الشيخ مشاري العفاسي";
+   listenLink.setAttribute("aria-label","فتح التسجيل الكامل لأذكار " + (page === "morning" ? "الصباح" : "المساء") + " بصوت الشيخ مشاري العفاسي");
+   content.appendChild(listenLink);
+  }
+
   card.append(btn,content);
 
   container.appendChild(card);
