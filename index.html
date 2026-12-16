@@ -854,7 +854,66 @@ const extraSections = {
 
 // إدارة العدادات
 
-let page = "morning";
+// اختيار الصفحة الافتراضية حسب الوقت: بعد العصر تُفتح أذكار المساء، وبعد الفجر تُفتح أذكار الصباح.
+function pickDefaultAzkarPage(){
+ const now = new Date();
+ const mins = now.getHours() * 60 + now.getMinutes();
+ try{
+  const saved = JSON.parse(localStorage.getItem("azkari_cached_prayer_times") || "null");
+  if(saved && saved.timings && saved.date === localDateKey(now)){
+   const fajr = parsePrayerClock(saved.timings.Fajr);
+   const asr = parsePrayerClock(saved.timings.Asr);
+   if(fajr && asr){
+    const f = fajr.getHours() * 60 + fajr.getMinutes();
+    const a = asr.getHours() * 60 + asr.getMinutes();
+    if(mins >= a) return "evening";
+    if(mins >= f) return "morning";
+    return "evening";
+   }
+  }
+ }catch(e){}
+ return (mins >= 4 * 60 && mins < 16 * 60) ? "morning" : "evening";
+}
+
+let page = pickDefaultAzkarPage();
+
+// ملفات صوت الأذكار: المفتاح = صفحة_رقم الذكر (يبدأ من صفر)، والقيمة = اسم الملف داخل مجلد audio.
+const DHIKR_AUDIO = {
+ morning: {0:"ayat-alkursi",1:"muawwidhat",2:"muawwidhat",3:"muawwidhat",4:"asbahna-mulk",6:"sayyid-alistighfar",7:"raditu-billah",10:"hasbiyallah",11:"bismillah-la-yadurr",12:"afw-wa-afiyah",13:"alim-alghayb",14:"afini-fi-badani",17:"la-ilaha-illallah-wahdah",18:"subhanallah-wabihamdih",19:"ilm-nafi",20:"salawat",21:"ya-hayyu-ya-qayyum",23:"fitrat-alislam"},
+ evening: {0:"ayat-alkursi",2:"muawwidhat",3:"muawwidhat",4:"muawwidhat",5:"amsayna-mulk",6:"allahumma-bika-amsayna",7:"sayyid-alistighfar",8:"raditu-billah",9:"ashhaduka",10:"ma-amsa-bini-nima",11:"hasbiyallah",12:"bismillah-la-yadurr",13:"afw-wa-afiyah",14:"alim-alghayb",15:"afini-fi-badani",18:"la-ilaha-illallah-wahdah",19:"subhanallah-wabihamdih",20:"ilm-nafi",21:"salawat",22:"ya-hayyu-ya-qayyum"}
+};
+
+let activeDhikrAudioEl = null;
+let activeDhikrAudioBtn = null;
+
+function stopDhikrFile(){
+ if(activeDhikrAudioEl){
+  try{activeDhikrAudioEl.pause();activeDhikrAudioEl.currentTime=0;}catch(e){}
+  activeDhikrAudioEl=null;
+ }
+ if(activeDhikrAudioBtn){
+  activeDhikrAudioBtn.textContent="🔊 استمع";
+  activeDhikrAudioBtn.classList.remove("is-playing");
+  activeDhikrAudioBtn=null;
+ }
+}
+
+function playDhikrFile(name,button){
+ if(activeDhikrAudioBtn===button && activeDhikrAudioEl && !activeDhikrAudioEl.paused){
+  stopDhikrFile();
+  return;
+ }
+ stopDhikrFile();
+ const el=new Audio("./audio/"+name+".mp3");
+ el.preload="auto";
+ activeDhikrAudioEl=el;
+ activeDhikrAudioBtn=button;
+ button.classList.add("is-playing");
+ button.textContent="⏸ إيقاف";
+ el.onended=stopDhikrFile;
+ el.onerror=stopDhikrFile;
+ el.play().catch(stopDhikrFile);
+}
 
 function localDateKey(date = new Date()){
  return date.getFullYear() + "-" +
@@ -1064,6 +1123,18 @@ function render(){
   counterActions.className = "counter-actions";
   counterActions.appendChild(btn);
 
+  // زر تشغيل الصوت الخاص بهذا الذكر.
+  const dhikrAudioName = (DHIKR_AUDIO[page]||{})[index];
+  if(dhikrAudioName){
+   const audioBtn = document.createElement("button");
+   audioBtn.type = "button";
+   audioBtn.className = "dhikr-audio-btn";
+   audioBtn.textContent = "🔊 استمع";
+   audioBtn.setAttribute("aria-label","استمع إلى هذا الذكر بصوت مسموع");
+   audioBtn.onclick = () => playDhikrFile(dhikrAudioName, audioBtn);
+   counterActions.appendChild(audioBtn);
+  }
+
   // يفتح التسجيل الكامل للصباح أو المساء بصوت مشاري العفاسي.
   const groupedAudioPages = {
    morning:"https://islamhouse.com/ar/audios/92368",
@@ -1108,6 +1179,7 @@ function increment(index){
 function changePage(newPage){
 
  stopDhikrAudio();
+ stopDhikrFile();
  page = newPage;
 
  document.getElementById("morningBtn")
@@ -1542,7 +1614,19 @@ function schedulePrayerAlerts(morningTime,eveningTime){
  check();prayerAlarmTimer=setInterval(check,20000);
 }
 
+let introPlayed = false;
+function playIntroOnce(){
+ if(introPlayed) return;
+ introPlayed = true;
+ const el = new Audio("./audio/intro.mp3");
+ el.play().catch(()=>{});
+}
+document.addEventListener("pointerdown", playIntroOnce, {once:true});
+document.addEventListener("touchstart", playIntroOnce, {once:true});
+
 render();
+document.getElementById("morningBtn").classList.toggle("active", page === "morning");
+document.getElementById("eveningBtn").classList.toggle("active", page === "evening");
 updateTopDateBar();
 setInterval(updateTopDateBar, 60 * 1000);
 // إظهار تذكير الصيام عند فتح الموقع؛ كان تعريف الدالة موجودًا دون استدعائها.
