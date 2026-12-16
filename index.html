@@ -241,6 +241,21 @@ nav button.active{
  color:#718176;
 }
 
+.play-all{
+ display:block;
+ width:100%;
+ margin:0 0 14px;
+ padding:14px;
+ border:0;
+ border-radius:14px;
+ background:#287451;
+ color:#fff;
+ font:700 15px Cairo,sans-serif;
+ cursor:pointer;
+ box-shadow:0 3px 10px #28745133;
+}
+.play-all.is-playing{background:#a83e3e}
+
 .reset{
  display:block;
  margin:25px auto;
@@ -421,6 +436,10 @@ footer{
   </div>
   <p id="status">المتبقي من الأذكار</p>
  </div>
+
+ <button class="play-all" id="playAllBtn" type="button" onclick="togglePlayAll()">
+  ▶️ شغّل كل الأذكار
+ </button>
 
  <div id="adhkar"></div>
   <div id="trackerView" style="display:none"></div>
@@ -878,8 +897,8 @@ let page = pickDefaultAzkarPage();
 
 // ملفات صوت الأذكار: المفتاح = صفحة_رقم الذكر (يبدأ من صفر)، والقيمة = اسم الملف داخل مجلد audio.
 const DHIKR_AUDIO = {
- morning: {0:"ayat-alkursi",1:"ikhlas",2:"falaq",3:"nas",4:"asbahna-mulk",6:"sayyid-alistighfar",7:"raditu-billah",10:"hasbiyallah",11:"bismillah-la-yadurr",12:"afw-wa-afiyah",13:"alim-alghayb",14:"afini-fi-badani",17:"la-ilaha-illallah-wahdah",18:"subhanallah-wabihamdih",19:"ilm-nafi",20:"salawat",21:"ya-hayyu-ya-qayyum",23:"fitrat-alislam"},
- evening: {0:"ayat-alkursi",2:"ikhlas",3:"falaq",4:"nas",5:"amsayna-mulk",6:"allahumma-bika-amsayna",7:"sayyid-alistighfar",8:"raditu-billah",9:"ashhaduka",10:"ma-amsa-bini-nima",11:"hasbiyallah",12:"bismillah-la-yadurr",13:"afw-wa-afiyah",14:"alim-alghayb",15:"afini-fi-badani",18:"la-ilaha-illallah-wahdah",19:"subhanallah-wabihamdih",20:"ilm-nafi",21:"salawat",22:"ya-hayyu-ya-qayyum"}
+ morning: {0:"ayat-alkursi",1:"ikhlas",2:"falaq",3:"nas",4:"asbahna-mulk",5:"allahumma-bika-asbahna",6:"sayyid-alistighfar",7:"raditu-billah",8:"ashhaduka-sabah",9:"ma-asbaha-bini-nima",10:"hasbiyallah",11:"bismillah-la-yadurr",12:"afw-wa-afiyah",13:"alim-alghayb",14:"afini-fi-badani",15:"subhanallah-adad-khalqih",16:"kalamat-allah",17:"la-ilaha-illallah-wahdah",18:"subhanallah-wabihamdih",19:"ilm-nafi",20:"salawat",21:"ya-hayyu-ya-qayyum",22:"istighfar",23:"fitrat-alislam"},
+ evening: {0:"ayat-alkursi",1:"akhir-albaqara",2:"ikhlas",3:"falaq",4:"nas",5:"amsayna-mulk",6:"allahumma-bika-amsayna",7:"sayyid-alistighfar",8:"raditu-billah",9:"ashhaduka",10:"ma-amsa-bini-nima",11:"hasbiyallah",12:"bismillah-la-yadurr",13:"afw-wa-afiyah",14:"alim-alghayb",15:"afini-fi-badani",16:"subhanallah-adad-khalqih",17:"kalamat-allah",18:"la-ilaha-illallah-wahdah",19:"subhanallah-wabihamdih",20:"ilm-nafi",21:"salawat",22:"ya-hayyu-ya-qayyum",23:"istighfar",24:"fitrat-alislam-masaa"}
 };
 
 let activeDhikrAudioEl = null;
@@ -912,6 +931,49 @@ function playDhikrFile(name,button){
  el.onended=stopDhikrFile;
  el.onerror=stopDhikrFile;
  el.play().catch(stopDhikrFile);
+}
+
+// تشغيل كل أذكار الصفحة بالترتيب.
+let playAllActive = false;
+let playAllEl = null;
+let playAllIndex = 0;
+let playAllList = [];
+
+function playAllButton(){
+ return document.getElementById("playAllBtn");
+}
+
+function resetPlayAll(){
+ playAllActive = false;
+ playAllIndex = 0;
+ playAllList = [];
+ if(playAllEl){ try{playAllEl.pause();}catch(e){} playAllEl = null; }
+ const b = playAllButton();
+ if(b){ b.textContent = "▶️ شغّل كل الأذكار"; b.classList.remove("is-playing"); }
+}
+
+function playAllNext(){
+ if(!playAllActive) return;
+ if(playAllIndex >= playAllList.length){ resetPlayAll(); return; }
+ const name = playAllList[playAllIndex++];
+ const el = new Audio("./audio/"+name+".mp3");
+ playAllEl = el;
+ el.onended = playAllNext;
+ el.onerror = playAllNext;
+ el.play().catch(()=>{ playAllNext(); });
+}
+
+function togglePlayAll(){
+ if(playAllActive){ resetPlayAll(); return; }
+ const map = DHIKR_AUDIO[page] || {};
+ playAllList = Object.keys(map).map(Number).sort((a,b)=>a-b).map(i=>map[i]);
+ if(!playAllList.length){ alert("مفيش تسجيلات في الصفحة دي."); return; }
+ stopDhikrFile();
+ playAllActive = true;
+ playAllIndex = 0;
+ const b = playAllButton();
+ if(b){ b.textContent = "⏹ إيقاف التشغيل"; b.classList.add("is-playing"); }
+ playAllNext();
 }
 
 function localDateKey(date = new Date()){
@@ -998,6 +1060,8 @@ function playDhikrAudio(text,key,button){
 }
 
 function render(){
+ const playAllTop = document.getElementById("playAllBtn");
+ if(playAllTop) playAllTop.style.display = DHIKR_AUDIO[page] ? "block" : "none";
  const container = document.getElementById("adhkar");
  const trackerView = document.getElementById("trackerView");
  const intro = document.getElementById("intro");
@@ -1145,6 +1209,7 @@ function changePage(newPage){
 
  stopDhikrAudio();
  stopDhikrFile();
+ resetPlayAll();
  page = newPage;
 
  document.getElementById("morningBtn")
