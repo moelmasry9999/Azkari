@@ -1271,7 +1271,7 @@ function renderTasbeeh(){
 }
 function renderLeaderboard(){
  const v=document.getElementById("leaderboardView");
- v.innerHTML="<h2>🏆 الأكثر ذكرًا</h2><p>الترتيب حسب عدد مرات الضغط على عدادات الأذكار والمسبحة، ويظهر الاسم الذي اختاره صاحبه فقط.</p><p id='leaderboardStatus'>جارٍ تحميل المتصدرين…</p><ol id='leaderboardList'></ol>";
+ v.innerHTML="<h2>🏆 الأكثر ذكرًا</h2><p>الترتيب حسب عدد مرات الضغط على عدادات الأذكار والمسبحة، ويظهر الاسم الذي اختاره صاحبه فقط.</p><div style='display:flex;gap:10px;flex-wrap:wrap;margin:14px 0'><button type='button' onclick='azkariToggleMyName()'>🙈 إخفاء أو إظهار اسمي</button><button type='button' onclick='azkariResetMyCount()' style='background:#a83e3e'>🔄 تصفير عدادي</button></div><p id='leaderboardStatus'>جارٍ تحميل المتصدرين…</p><ol id='leaderboardList'></ol>";
  if(window.azkariLoadLeaderboard)window.azkariLoadLeaderboard();
  else document.getElementById("leaderboardStatus").textContent="سجّل الدخول لعرض ترتيب المستخدمين بعد تفعيل قاعدة البيانات.";
 }
@@ -1644,16 +1644,6 @@ function schedulePrayerAlerts(morningTime,eveningTime){
  check();prayerAlarmTimer=setInterval(check,20000);
 }
 
-let introPlayed = false;
-function playIntroOnce(){
- if(introPlayed) return;
- introPlayed = true;
- const el = new Audio("./audio/intro.mp3");
- el.play().catch(()=>{});
-}
-document.addEventListener("pointerdown", playIntroOnce, {once:true});
-document.addEventListener("touchstart", playIntroOnce, {once:true});
-
 render();
 document.getElementById("morningBtn").classList.toggle("active", page === "morning");
 document.getElementById("eveningBtn").classList.toggle("active", page === "evening");
@@ -1961,11 +1951,34 @@ window.azkariLoadLeaderboard=async()=>{
     ?"list-style:none;padding:15px;margin:10px 0;background:#dff5e5;border:3px solid #168044;border-radius:12px;font-weight:800;box-shadow:0 2px 10px #16804430"
     :"list-style:none;padding:12px;margin:8px 0;background:#f1f7f1;border:1px solid #e1ebe3;border-radius:10px";
    const position=rankNames[rank-1]||String(rank);
-   li.textContent=position+" — "+(x.displayName||"مستخدم أذكاري")+" — "+Number(x.totalDhikr||0).toLocaleString("ar-EG")+" ذكر";
+   const shownName=x.hideName?"مستخدم أذكاري":(x.displayName||"مستخدم أذكاري");
+   li.textContent=position+" — "+shownName+" — "+Number(x.totalDhikr||0).toLocaleString("ar-EG")+" ذكر";
    list.appendChild(li);
   });
   status.textContent=snap.empty?"لا توجد مشاركات بعد. ابدأ الذكر لتظهر هنا.":(currentUserShown?"تم تمييز ترتيبك باللون الأخضر.":"أنت خارج قائمة أول 20 مشاركًا حاليًا.");
  }catch(e){status.textContent="تعذر تحميل الترتيب. تأكد من تفعيل Firestore وقواعد الأمان.";console.warn(e);}
+};
+window.azkariResetMyCount=async()=>{
+ const st=document.getElementById("leaderboardStatus");
+ if(!currentUser){if(st)st.textContent="سجّل الدخول الأول.";return;}
+ if(!confirm("هل تريد تصفير عداد ذكرك بالكامل؟ لا يمكن الرجوع بعدها."))return;
+ try{
+  await setDoc(doc(db,"users",currentUser.uid),{totalDhikr:0,updatedAt:serverTimestamp()},{merge:true});
+  if(st)st.textContent="تم تصفير عدادك.";
+  window.azkariLoadLeaderboard();
+ }catch(e){if(st)st.textContent="تعذر تصفير العداد.";console.warn(e);}
+};
+window.azkariToggleMyName=async()=>{
+ const st=document.getElementById("leaderboardStatus");
+ if(!currentUser){if(st)st.textContent="سجّل الدخول الأول.";return;}
+ try{
+  const ref=doc(db,"users",currentUser.uid);
+  const snap=await getDoc(ref);
+  const hidden=snap.exists()?!!snap.data().hideName:false;
+  await setDoc(ref,{hideName:!hidden},{merge:true});
+  if(st)st.textContent=hidden?"تم إظهار اسمك في الترتيب.":"تم إخفاء اسمك، هيظهر \"مستخدم أذكاري\".";
+  window.azkariLoadLeaderboard();
+ }catch(e){if(st)st.textContent="تعذر تغيير إعداد الاسم.";console.warn(e);}
 };
 $("accountOpen").onclick=()=>{panel.hidden=false;};
 $("authClose").onclick=()=>panel.hidden=true;
