@@ -408,7 +408,6 @@ footer{
  <div class="intro" id="intro">
   <h2 id="pageTitle">أذكار الصباح</h2>
   <p>ابدأ يومك بذكر الله ❤️</p>
-  <a id="officialDhikrAudio" class="official-dhikr-audio" href="#" target="_blank" rel="noopener noreferrer" style="display:none">🎧 استمع بصوت الشيخ مشاري العفاسي</a>
  </div>
 
  <div id="guestRegisterReminder" dir="rtl" style="display:none;margin:14px 0;padding:14px;border:1px solid #d7e8dc;border-radius:14px;background:#f2faf4;text-align:center;color:#244333"><strong>🤍 شاركنا الذكر واحفظ ترتيبك!</strong><p style="margin:7px 0">سجّل حسابًا مجانيًا حتى يظهر اسمك في لوحة الأكثر ذكرًا وتُحفظ مشاركتك.</p><button id="guestRegisterBtn" type="button" style="border:0;border-radius:9px;padding:9px 16px;background:#287451;color:white;font:700 14px Cairo,sans-serif">سجّل الآن</button></div>
@@ -1049,24 +1048,6 @@ function render(){
  trackerView.style.display = "none";
  resetBtn.style.display = "";
 
- const officialAudio = document.getElementById("officialDhikrAudio");
- if(officialAudio){
-  const audioPages = {
-   morning:"https://islamhouse.com/ar/audios/92368",
-   evening:"https://islamhouse.com/ar/audios/327603"
-  };
-  if(audioPages[page]){
-   officialAudio.href = audioPages[page];
-   officialAudio.style.display = "inline-flex";
-   officialAudio.textContent = page === "morning"
-    ? "🎧 استمع لأذكار الصباح بصوت الشيخ مشاري العفاسي"
-    : "🎧 استمع لأذكار المساء بصوت الشيخ مشاري العفاسي";
-  }else{
-   officialAudio.style.display = "none";
-   officialAudio.removeAttribute("href");
-  }
- }
-
  const data = getData();
  container.innerHTML = "";
  const pageNames = {
@@ -1133,22 +1114,6 @@ function render(){
    audioBtn.setAttribute("aria-label","استمع إلى هذا الذكر بصوت مسموع");
    audioBtn.onclick = () => playDhikrFile(dhikrAudioName, audioBtn);
    counterActions.appendChild(audioBtn);
-  }
-
-  // يفتح التسجيل الكامل للصباح أو المساء بصوت مشاري العفاسي.
-  const groupedAudioPages = {
-   morning:"https://islamhouse.com/ar/audios/92368",
-   evening:"https://islamhouse.com/ar/audios/327603"
-  };
-  if(groupedAudioPages[page]){
-   const listenLink = document.createElement("a");
-   listenLink.className = "dhikr-audio-btn";
-   listenLink.href = groupedAudioPages[page];
-   listenLink.target = "_blank";
-   listenLink.rel = "noopener noreferrer";
-   listenLink.textContent = "🎧 استمع";
-   listenLink.setAttribute("aria-label","فتح التسجيل الكامل لأذكار " + (page === "morning" ? "الصباح" : "المساء") + " بصوت الشيخ مشاري العفاسي");
-   counterActions.appendChild(listenLink);
   }
 
   card.append(counterActions,content);
