@@ -1029,12 +1029,15 @@ function localDateKey(date = new Date()){
   String(date.getDate()).padStart(2,"0");
 }
 const todayKey = localDateKey();
-let allDailyCounts = JSON.parse(localStorage.getItem("adhkar_daily_progress") || "{}");
-if(!localStorage.getItem("adhkar_daily_progress")){
+/* كل حساب له مساحة تقدم مستقلة على نفس المتصفح */
+let progressStoreKey = "adhkar_daily_progress";
+function progressKeyFor(uid){ return uid ? ("adhkar_daily_progress:" + uid) : "adhkar_daily_progress"; }
+let allDailyCounts = JSON.parse(localStorage.getItem(progressStoreKey) || "{}");
+if(!localStorage.getItem(progressStoreKey)){
  const oldCounts = JSON.parse(localStorage.getItem("adhkar_progress") || "{}");
  if(Object.keys(oldCounts).length){
   allDailyCounts[todayKey] = oldCounts;
-  localStorage.setItem("adhkar_daily_progress",JSON.stringify(allDailyCounts));
+  localStorage.setItem(progressStoreKey,JSON.stringify(allDailyCounts));
  }
 }
 let counts = allDailyCounts[todayKey] || {};
@@ -1047,7 +1050,7 @@ function getData(){
 
 function save(){
  allDailyCounts[todayKey] = counts;
- localStorage.setItem("adhkar_daily_progress",JSON.stringify(allDailyCounts));
+ localStorage.setItem(progressStoreKey,JSON.stringify(allDailyCounts));
  if(typeof window.azkariProgressNotify === "function") window.azkariProgressNotify();
 }
 
@@ -1071,9 +1074,27 @@ window.azkariProgressApply = function(remote){
  });
  if(!changed) return false;
  counts = allDailyCounts[todayKey] || {};
- localStorage.setItem("adhkar_daily_progress", JSON.stringify(allDailyCounts));
+ localStorage.setItem(progressStoreKey, JSON.stringify(allDailyCounts));
  try{ render(); if(document.getElementById("trackerView")) renderTracker(); }catch(e){}
  return true;
+};
+window.azkariProgressUseAccount = function(uid){
+ const key = progressKeyFor(uid);
+ if(key === progressStoreKey) return;
+ if(uid){
+  /* نقل تقدم الزائر لهذا الحساب مرة واحدة فقط، ثم يُمسح حتى لا يورثه حساب آخر */
+  const guestRaw = localStorage.getItem("adhkar_daily_progress");
+  if(guestRaw && !localStorage.getItem(key)){
+   try{
+    const guest = JSON.parse(guestRaw) || {};
+    if(Object.keys(guest).length){ localStorage.setItem(key, JSON.stringify(guest)); localStorage.removeItem("adhkar_daily_progress"); }
+   }catch(e){}
+  }
+ }
+ progressStoreKey = key;
+ try{ allDailyCounts = JSON.parse(localStorage.getItem(key) || "{}"); }catch(e){ allDailyCounts = {}; }
+ counts = allDailyCounts[todayKey] || {};
+ try{ render(); if(document.getElementById("trackerView")) renderTracker(); }catch(e){}
 };
 window.azkariProgressNotify = null;
 
@@ -2026,6 +2047,7 @@ onAuthStateChanged(auth,async user=>{
  $("guestRegisterReminder").style.display=user?"none":"block";
  $("profileEditWrap").hidden=!user;
  if(user){
+  window.azkariProgressUseAccount(user.uid);
   let profileName=user.displayName||"";
   try{const snap=await getDoc(doc(db,"users",user.uid));if(snap.exists())profileName=snap.data().displayName||profileName;}catch(e){}
   $("profileDisplayName").value=profileName;
@@ -2033,6 +2055,7 @@ onAuthStateChanged(auth,async user=>{
   await syncProgressFromAccount();
  }else{
   $("profileDisplayName").value="";
+  window.azkariProgressUseAccount(null);
  }
  $("authForm").hidden=!!user;
  $("authReset").hidden=!!user;
