@@ -197,7 +197,7 @@ nav button.active{
 
 .dhikr{
  font-family:Amiri,serif;
- font-size:23px;
+ font-size:var(--dhikr-size,23px);
  line-height:2;
 }
 
@@ -255,6 +255,9 @@ nav button.active{
  box-shadow:0 3px 10px #28745133;
 }
 .play-all.is-playing{background:#a83e3e}
+.font-ctl{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 14px;color:#4b6355;font:700 13px Cairo,sans-serif}
+.font-ctl button{width:34px;height:34px;border:1px solid #cfe0d5;border-radius:9px;background:#fff;color:#287451;font:700 17px Cairo,sans-serif;cursor:pointer}
+.font-ctl button:active{background:#eaf4ee}
 
 .reset{
  display:block;
@@ -312,7 +315,7 @@ footer{
  nav button{flex:1 1 calc(50% - 6px);min-width:0;padding:8px 5px;font-size:11px;white-space:normal;line-height:1.4;border-radius:10px}
  .card{padding:13px;gap:10px}
  .counter{width:62px;height:62px;min-width:62px;font-size:21px}
- .dhikr{font-size:20px}
+ .dhikr{font-size:var(--dhikr-size,20px)}
  .container{margin:14px auto;padding:0 10px}
  .intro{margin-bottom:12px}
  .progress{padding:14px;margin-bottom:14px}
@@ -440,6 +443,12 @@ footer{
  <button class="play-all" id="playAllBtn" type="button" onclick="togglePlayAll()">
   ▶️ شغّل كل الأذكار
  </button>
+
+ <div class="font-ctl" dir="rtl">
+  <span>حجم الأذكار</span>
+  <button type="button" onclick="changeDhikrFont(1)" aria-label="تكبير الخط">+</button>
+  <button type="button" onclick="changeDhikrFont(-1)" aria-label="تصغير الخط">−</button>
+ </div>
 
  <div id="adhkar"></div>
   <div id="trackerView" style="display:none"></div>
@@ -950,7 +959,37 @@ function playAllButton(){
  return document.getElementById("playAllBtn");
 }
 
+/* حجم خط الأذكار */
+let dhikrFontStep=Number(localStorage.getItem("azkari_dhikr_font")||0)||0;
+function applyDhikrFont(){
+ const base=window.matchMedia("(max-width:520px)").matches?20:23;
+ const size=Math.min(40,Math.max(16,base+dhikrFontStep));
+ document.documentElement.style.setProperty("--dhikr-size",size+"px");
+}
+function changeDhikrFont(delta){
+ dhikrFontStep=Math.max(-6,Math.min(17,dhikrFontStep+delta));
+ localStorage.setItem("azkari_dhikr_font",String(dhikrFontStep));
+ applyDhikrFont();
+}
+window.changeDhikrFont=changeDhikrFont;
+applyDhikrFont();
+window.addEventListener("resize",applyDhikrFont);
+
+/* إبقاء الشاشة صاحية أثناء تشغيل كل الأذكار */
+let screenWakeLock=null;
+async function keepScreenAwake(){
+ try{ if("wakeLock" in navigator){ screenWakeLock=await navigator.wakeLock.request("screen"); } }catch(e){ screenWakeLock=null; }
+}
+function allowScreenSleep(){
+ try{ if(screenWakeLock){ screenWakeLock.release(); } }catch(e){}
+ screenWakeLock=null;
+}
+document.addEventListener("visibilitychange",function(){
+ if(document.visibilityState==="visible" && typeof playAllActive!=="undefined" && playAllActive) keepScreenAwake();
+});
+
 function resetPlayAll(){
+ allowScreenSleep();
  playAllActive = false;
  playAllIndex = 0;
  playAllList = [];
@@ -978,6 +1017,7 @@ function togglePlayAll(){
  stopDhikrFile();
  playAllActive = true;
  playAllIndex = 0;
+ keepScreenAwake();
  const b = playAllButton();
  if(b){ b.textContent = "⏹ إيقاف التشغيل"; b.classList.add("is-playing"); }
  playAllNext();
@@ -1096,6 +1136,8 @@ function playDhikrAudio(text,key,button){
 function render(){
  const playAllTop = document.getElementById("playAllBtn");
  if(playAllTop) playAllTop.style.display = DHIKR_AUDIO[page] ? "block" : "none";
+ const fontCtlTop = document.querySelector(".font-ctl");
+ if(fontCtlTop) fontCtlTop.style.display = "none";
  const container = document.getElementById("adhkar");
  const trackerView = document.getElementById("trackerView");
  const intro = document.getElementById("intro");
@@ -1143,6 +1185,7 @@ function render(){
  intro.style.display = "";
  progressBox.style.display = "";
  container.style.display = "";
+ if(fontCtlTop) fontCtlTop.style.display = "flex";
  trackerView.style.display = "none";
  resetBtn.style.display = "";
 
@@ -1360,11 +1403,25 @@ function renderTracker(){
   if(data) recordedDays++;
   days.push({date:d,key,m,e,extras});
  }
+ const streak=(function(){
+  let n=0;
+  for(let i=0;i<365;i++){
+   const d=new Date(today.getFullYear(),today.getMonth(),today.getDate()-i);
+   const key=localDateKey(d), data=allDailyCounts[key];
+   const sm=dayCompletion(data,morning,"morning");
+   const se=dayCompletion(data,evening,"evening");
+   if(sm==="done"&&se==="done"){ n++; }
+   else if(i===0){ continue; }
+   else { break; }
+  }
+  return n;
+ })();
  const rate=Math.round(fullDays/30*100);
  box.innerHTML=`
   <div class="intro"><h2>📅 المتابعة اليومية</h2><p>تابع إنجاز أذكار الصباح والمساء يومًا بيوم</p></div>
   <div class="tracker-summary">
    <div class="tracker-grid">
+    <div class="tracker-stat"><strong>${streak}</strong><span>أيام متتالية أتممت فيها الصباح والمساء</span></div>
     <div class="tracker-stat"><strong>${fullDays}</strong><span>أيام اكتملت فيها أذكار الصباح والمساء</span></div>
     <div class="tracker-stat"><strong>${rate}%</strong><span>نسبة الأيام المكتملة خلال آخر 30 يومًا</span></div>
     <div class="tracker-stat"><strong>${morningDone}</strong><span>مرات إكمال أذكار الصباح</span></div>
@@ -1373,7 +1430,7 @@ function renderTracker(){
    </div>
    <div class="progress-info"><span>الأيام التي بدأ فيها تسجيل التقدم</span><span>${recordedDays}/30</span></div>
    <div class="bar"><div class="fill" style="width:${Math.round(recordedDays/30*100)}%"></div></div>
-   <p class="tracker-note">يُسجل الإكمال تلقائيًا عند إنهاء جميع أذكار القسم. الأيام التي لم تستخدم فيها الموقع تظهر «غير مسجلة»، ولا نفترض أنك لم تقرأ فيها الأذكار.</p>
+   <p class="tracker-note">السلسلة تعد الأيام المتتالية اللي أتممت فيها الصباح والمساء، والنهاردة مش بتقطعها لو لسه ما خلصتهاش. يُسجل الإكمال تلقائيًا عند إنهاء جميع أذكار القسم. الأيام التي لم تستخدم فيها الموقع تظهر «غير مسجلة»، ولا نفترض أنك لم تقرأ فيها الأذكار.</p>
   </div>
   <h3>سجل آخر 30 يومًا</h3>
   ${days.map((item,index)=>{
