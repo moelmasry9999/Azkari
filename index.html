@@ -379,7 +379,7 @@ footer{
 </style>
 
 <div class="auth-panel" id="authPanel" hidden><div class="auth-card" dir="rtl">
-<button id="authClose" type="button">إغلاق</button><h2>حساب أذكاري</h2><p>سجّل حسابًا لحفظ مشاركتك في لوحة الأكثر ذكرًا.</p>
+<button id="authClose" type="button">إغلاق</button><h2 id="accountTitle">تسجيل الدخول</h2><p>سجّل حسابك ليُحفظ تقدمك ويظهر على كل أجهزتك، وتشارك في لوحة الأكثر ذكرًا.</p>
 <div id="profileEditWrap" hidden><label for="profileDisplayName">اسمك الظاهر في لوحة الأكثر ذكرًا</label><input id="profileDisplayName" type="text" maxlength="24" autocomplete="nickname" placeholder="اكتب اسمك الجديد"><button id="profileSave" type="button">حفظ الاسم الجديد</button></div>
 <form id="authForm"><div id="authNameWrap" hidden><label>الاسم الظاهر للآخرين</label><input id="authName" type="text" maxlength="24" autocomplete="nickname" placeholder="اكتب اسمك الذي سيظهر في لوحة المتصدرين"></div><label>البريد الإلكتروني</label><input id="authEmail" type="email" required autocomplete="email"><label>كلمة المرور</label><input id="authPassword" type="password" minlength="6" required autocomplete="current-password"><button id="authSubmit" type="submit">تسجيل الدخول</button><button id="authToggle" type="button">إنشاء حساب جديد</button></form>
 <button id="authReset" type="button">نسيت كلمة المرور؟</button><button id="accountOut" type="button" hidden>تسجيل الخروج</button><p id="authFeedback" aria-live="polite"></p>
@@ -592,6 +592,34 @@ source:"صحيح مسلم 2709؛ ورد قوله حين يمسي، ويقال م
 },
 
 {
+title:"دعاء العلم والرزق",
+text:`اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا.`,
+count:1,
+source:"سنن ابن ماجه 925 – بعد صلاة الصبح"
+},
+
+{
+title:"الصلاة على النبي ﷺ",
+text:`اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ.`,
+count:10,
+source:"ورد في فضل الصلاة عليه عشرًا حين يصبح وعشرًا حين يمسي؛ يُذكر مع التنبيه إلى اختلاف أهل العلم في تصحيح طرق الحديث"
+},
+
+{
+title:"يا حي يا قيوم برحمتك أستغيث",
+text:`يَا حَيُّ يَا قَيُّومُ، بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ.`,
+count:1,
+source:"سنن النسائي في عمل اليوم والليلة؛ ورد في دعاء الكرب، ويُذكر هنا كدعاء عام لا كعدد مخصوص للصباح"
+},
+
+{
+title:"أصبحنا على فطرة الإسلام",
+text:`أَصْبَحْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَكَلِمَةِ الْإِخْلَاصِ، وَدِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَمِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ.`,
+count:1,
+source:"مسند أحمد؛ ورد في ذكر الصباح، وحسّن أهل العلم إسناده"
+},
+
+{
 title:"لا إله إلا الله وحده لا شريك له",
 text:`لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.`,
 count:100,
@@ -606,34 +634,10 @@ source:"صحيح مسلم 2692"
 },
 
 {
-title:"دعاء العلم والرزق",
-text:`اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا.`,
-count:1,
-source:"سنن ابن ماجه 925 – بعد صلاة الصبح"
-},
-{
-title:"الصلاة على النبي ﷺ",
-text:`اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ.`,
-count:10,
-source:"ورد في فضل الصلاة عليه عشرًا حين يصبح وعشرًا حين يمسي؛ يُذكر مع التنبيه إلى اختلاف أهل العلم في تصحيح طرق الحديث"
-},
-{
-title:"يا حي يا قيوم برحمتك أستغيث",
-text:`يَا حَيُّ يَا قَيُّومُ، بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ.`,
-count:1,
-source:"سنن النسائي في عمل اليوم والليلة؛ ورد في دعاء الكرب، ويُذكر هنا كدعاء عام لا كعدد مخصوص للصباح"
-},
-{
 title:"الاستغفار",
 text:`أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ.`,
 count:100,
 source:"صحيح البخاري 6307 وصحيح مسلم 2702؛ كان النبي ﷺ يستغفر ويتوب إلى الله في اليوم مائة مرة، وليس العدد خاصًا بالصباح وحده"
-},
-{
-title:"أصبحنا على فطرة الإسلام",
-text:`أَصْبَحْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَكَلِمَةِ الْإِخْلَاصِ، وَدِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَمِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ.`,
-count:1,
-source:"مسند أحمد؛ ورد في ذكر الصباح، وحسّن أهل العلم إسناده"
 },
 ];
 
@@ -648,6 +652,7 @@ text:morning[0].text,
 count:1,
 source:"البقرة: 255 – ورد فضل قراءتها مساءً"
 },
+
 {
 title:"آخر آيتين من سورة البقرة",
 text:`آمَنَ الرَّسُولُ بِمَا أُنْزِلَ إِلَيْهِ مِنْ رَبِّهِ وَالْمُؤْمِنُونَ ۚ كُلٌّ آمَنَ بِاللَّهِ وَمَلَائِكَتِهِ وَكُتُبِهِ وَرُسُلِهِ لَا نُفَرِّقُ بَيْنَ أَحَدٍ مِنْ رُسُلِهِ ۚ وَقَالُوا سَمِعْنَا وَأَطَعْنَا ۖ غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ الْمَصِيرُ ۝٢٨٥
@@ -656,6 +661,7 @@ text:`آمَنَ الرَّسُولُ بِمَا أُنْزِلَ إِلَيْه
 count:1,
 source:"صحيح البخاري 5009 – من قرأهما في ليلة كفتاه"
 },
+
 {
 title:"سورة الإخلاص",
 text:morning[1].text,
@@ -676,8 +682,6 @@ text:morning[3].text,
 count:3,
 source:"أبو داود 5082"
 },
-
-
 
 {
 title:"أمسينا وأمسى الملك لله",
@@ -756,8 +760,7 @@ count:3,
 source:"سنن أبي داود 5090"
 },
 
-
- {
+{
 title:"سبحان الله وبحمده عدد خلقه",
 text:`سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ.`,
 count:3,
@@ -769,6 +772,34 @@ title:"أعوذ بكلمات الله التامات",
 text:`أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ.`,
 count:3,
 source:"صحيح مسلم 2709 – يثبت في المساء مرة واحدة في الحديث الوارد"
+},
+
+{
+title:"دعاء العلم والرزق",
+text:`اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا.`,
+count:1,
+source:"سنن ابن ماجه 925 – بعد صلاة الصبح"
+},
+
+{
+title:"الصلاة على النبي ﷺ",
+text:`اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ.`,
+count:10,
+source:"ورد في فضل الصلاة عليه عشرًا حين يصبح وعشرًا حين يمسي؛ يُذكر مع التنبيه إلى اختلاف أهل العلم في تصحيح طرق الحديث"
+},
+
+{
+title:"يا حي يا قيوم برحمتك أستغيث",
+text:`يَا حَيُّ يَا قَيُّومُ، بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ.`,
+count:3,
+source:"سنن النسائي في عمل اليوم والليلة؛ ورد في دعاء الكرب، ويُذكر هنا كدعاء عام لا كعدد مخصوص للصباح"
+},
+
+{
+title:"أمسينا على فطرة الإسلام",
+text:`أَمْسَيْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَكَلِمَةِ الْإِخْلَاصِ، وَدِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَمِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ.`,
+count:1,
+source:"مسند أحمد؛ يروى بلفظ المساء، وحسّن أهل العلم إسناده"
 },
 
 {
@@ -786,34 +817,10 @@ source:"صحيح مسلم 2692"
 },
 
 {
-title:"دعاء العلم والرزق",
-text:`اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا.`,
-count:1,
-source:"سنن ابن ماجه 925 – بعد صلاة الصبح"
-},
-{
-title:"الصلاة على النبي ﷺ",
-text:`اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ.`,
-count:10,
-source:"ورد في فضل الصلاة عليه عشرًا حين يصبح وعشرًا حين يمسي؛ يُذكر مع التنبيه إلى اختلاف أهل العلم في تصحيح طرق الحديث"
-},
-{
-title:"يا حي يا قيوم برحمتك أستغيث",
-text:`يَا حَيُّ يَا قَيُّومُ، بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ.`,
-count:3,
-source:"سنن النسائي في عمل اليوم والليلة؛ ورد في دعاء الكرب، ويُذكر هنا كدعاء عام لا كعدد مخصوص للصباح"
-},
-{
 title:"الاستغفار",
 text:`أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ.`,
 count:100,
 source:"صحيح البخاري 6307 وصحيح مسلم 2702؛ كان النبي ﷺ يستغفر ويتوب إلى الله في اليوم مائة مرة، وليس العدد خاصًا بالصباح وحده"
-},
-{
-title:"أمسينا على فطرة الإسلام",
-text:`أَمْسَيْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَكَلِمَةِ الْإِخْلَاصِ، وَدِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَمِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ.`,
-count:1,
-source:"مسند أحمد؛ يروى بلفظ المساء، وحسّن أهل العلم إسناده"
 },
 ];
 
@@ -897,8 +904,8 @@ let page = pickDefaultAzkarPage();
 
 // ملفات صوت الأذكار: المفتاح = صفحة_رقم الذكر (يبدأ من صفر)، والقيمة = اسم الملف داخل مجلد audio.
 const DHIKR_AUDIO = {
- morning: {0:"ayat-alkursi",1:"ikhlas",2:"falaq",3:"nas",4:"asbahna-mulk",5:"allahumma-bika-asbahna",6:"sayyid-alistighfar",7:"raditu-billah",8:"ashhaduka-sabah",9:"ma-asbaha-bini-nima",10:"hasbiyallah",11:"bismillah-la-yadurr",12:"afw-wa-afiyah",13:"alim-alghayb",14:"afini-fi-badani",15:"subhanallah-adad-khalqih",16:"kalamat-allah",17:"la-ilaha-illallah-wahdah",18:"subhanallah-wabihamdih",19:"ilm-nafi",20:"salawat",21:"ya-hayyu-ya-qayyum",22:"istighfar",23:"fitrat-alislam"},
- evening: {0:"ayat-alkursi",1:"akhir-albaqara",2:"ikhlas",3:"falaq",4:"nas",5:"amsayna-mulk",6:"allahumma-bika-amsayna",7:"sayyid-alistighfar",8:"raditu-billah",9:"ashhaduka",10:"ma-amsa-bini-nima",11:"hasbiyallah",12:"bismillah-la-yadurr",13:"afw-wa-afiyah",14:"alim-alghayb",15:"afini-fi-badani",16:"subhanallah-adad-khalqih",17:"kalamat-allah",18:"la-ilaha-illallah-wahdah",19:"subhanallah-wabihamdih",20:"ilm-nafi",21:"salawat",22:"ya-hayyu-ya-qayyum",23:"istighfar",24:"fitrat-alislam-masaa"}
+ morning: {0:"ayat-alkursi", 1:"ikhlas", 2:"falaq", 3:"nas", 4:"asbahna-mulk", 5:"allahumma-bika-asbahna", 6:"sayyid-alistighfar", 7:"raditu-billah", 8:"ashhaduka-sabah", 9:"ma-asbaha-bini-nima", 10:"hasbiyallah", 11:"bismillah-la-yadurr", 12:"afw-wa-afiyah", 13:"alim-alghayb", 14:"afini-fi-badani", 15:"subhanallah-adad-khalqih", 16:"kalamat-allah", 17:"ilm-nafi", 18:"salawat", 19:"ya-hayyu-ya-qayyum", 20:"fitrat-alislam", 21:"la-ilaha-illallah-wahdah", 22:"subhanallah-wabihamdih", 23:"istighfar"},
+ evening: {0:"ayat-alkursi", 1:"akhir-albaqara", 2:"ikhlas", 3:"falaq", 4:"nas", 5:"amsayna-mulk", 6:"allahumma-bika-amsayna", 7:"sayyid-alistighfar", 8:"raditu-billah", 9:"ashhaduka", 10:"ma-amsa-bini-nima", 11:"hasbiyallah", 12:"bismillah-la-yadurr", 13:"afw-wa-afiyah", 14:"alim-alghayb", 15:"afini-fi-badani", 16:"subhanallah-adad-khalqih", 17:"kalamat-allah", 18:"ilm-nafi", 19:"salawat", 20:"ya-hayyu-ya-qayyum", 21:"fitrat-alislam-masaa", 22:"la-ilaha-illallah-wahdah", 23:"subhanallah-wabihamdih", 24:"istighfar"},
 };
 
 let activeDhikrAudioEl = null;
@@ -1001,7 +1008,34 @@ function getData(){
 function save(){
  allDailyCounts[todayKey] = counts;
  localStorage.setItem("adhkar_daily_progress",JSON.stringify(allDailyCounts));
+ if(typeof window.azkariProgressNotify === "function") window.azkariProgressNotify();
 }
+
+/* مزامنة التقدم اليومي بين الأجهزة عبر الحساب */
+window.azkariProgressExport = function(){
+ return allDailyCounts;
+};
+window.azkariProgressApply = function(remote){
+ if(!remote || typeof remote !== "object") return false;
+ let changed = false;
+ Object.keys(remote).forEach(function(day){
+  const src = remote[day];
+  if(!src || typeof src !== "object") return;
+  if(!allDailyCounts[day]) allDailyCounts[day] = {};
+  const dst = allDailyCounts[day];
+  Object.keys(src).forEach(function(k){
+   const v = Number(src[k]);
+   if(!isFinite(v)) return;
+   if(dst[k] === undefined || v > dst[k]){ dst[k] = v; changed = true; }
+  });
+ });
+ if(!changed) return false;
+ counts = allDailyCounts[todayKey] || {};
+ localStorage.setItem("adhkar_daily_progress", JSON.stringify(allDailyCounts));
+ try{ render(); if(document.getElementById("trackerView")) renderTracker(); }catch(e){}
+ return true;
+};
+window.azkariProgressNotify = null;
 
 
 /* تشغيل الذكر المحدد باستخدام الصوت العربي المتاح على الجهاز */
@@ -1897,6 +1931,33 @@ isSupported().then(ok=>{if(ok){azkariAnalytics=getAnalytics(app);logEvent(azkari
 window.azkariTrackPage=(pageName)=>{if(azkariAnalytics)logEvent(azkariAnalytics,"page_view",{page_title:"أذكاري - "+pageName,page_location:location.href,page_path:location.pathname+"#"+pageName});};
 const auth=getAuth(app);auth.languageCode="ar";const db=getFirestore(app);
 const $=id=>document.getElementById(id);
+/* مزامنة التقدم اليومي بين الأجهزة */
+let progressPushTimer=null;
+function azkariTrimProgress(map){
+ const out={};
+ const keys=Object.keys(map||{}).sort().slice(-35);
+ keys.forEach(function(d){ out[d]=map[d]; });
+ return out;
+}
+function pushProgressSoon(delay){
+ if(!currentUser) return;
+ clearTimeout(progressPushTimer);
+ progressPushTimer=setTimeout(async function(){
+  if(!currentUser) return;
+  try{ await setDoc(doc(db,"users",currentUser.uid),{dailyProgress:azkariTrimProgress(window.azkariProgressExport())},{merge:true}); }
+  catch(e){ console.warn("Progress sync save failed",e); }
+ }, delay||3000);
+}
+async function syncProgressFromAccount(){
+ if(!currentUser || typeof window.azkariProgressApply!=="function") return;
+ try{
+  const snap=await getDoc(doc(db,"users",currentUser.uid));
+  const remote=snap.exists()?(snap.data().dailyProgress||{}):{};
+  window.azkariProgressApply(remote);
+  pushProgressSoon(1500);
+ }catch(e){ console.warn("Progress sync load failed",e); }
+}
+window.azkariProgressNotify=function(){ pushProgressSoon(3000); };
 let register=false;let currentUser=null;
 const panel=$("authPanel"),feedback=$("authFeedback");
 const msg=t=>feedback.textContent=t;
@@ -1911,12 +1972,15 @@ onAuthStateChanged(auth,async user=>{
   let profileName=user.displayName||"";
   try{const snap=await getDoc(doc(db,"users",user.uid));if(snap.exists())profileName=snap.data().displayName||profileName;}catch(e){}
   $("profileDisplayName").value=profileName;
-  if(!profileName){
-   const entered=prompt("اكتب الاسم الذي سيظهر في لوحة الأكثر ذكرًا:");
-   if(entered&&entered.trim().length>=2){profileName=entered.trim().slice(0,24);await updateProfile(user,{displayName:profileName});await setDoc(doc(db,"users",user.uid),{displayName:profileName,totalDhikr:0},{merge:true});$("profileDisplayName").value=profileName;}
-  }
   if(profileName){try{await setDoc(doc(db,"users",user.uid),{displayName:profileName},{merge:true});}catch(e){}}
+  await syncProgressFromAccount();
+ }else{
+  $("profileDisplayName").value="";
  }
+ $("authForm").hidden=!!user;
+ $("authReset").hidden=!!user;
+ $("accountOut").hidden=!user;
+ $("accountTitle").textContent=user?"حسابك":"تسجيل الدخول";
 });
 $("guestRegisterBtn").onclick=()=>{panel.hidden=false;register=true;$("authNameWrap").hidden=false;$("authName").required=true;$("authSubmit").textContent="إنشاء الحساب";$("authToggle").textContent="لديك حساب؟ دخول";};
 $("profileSave").onclick=async()=>{
