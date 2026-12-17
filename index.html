@@ -385,7 +385,7 @@ footer{
 <button id="authClose" type="button">إغلاق</button><h2 id="accountTitle">تسجيل الدخول</h2><p>سجّل حسابك ليُحفظ تقدمك ويظهر على كل أجهزتك، وتشارك في لوحة الأكثر ذكرًا.</p>
 <div id="profileEditWrap" hidden><label for="profileDisplayName">اسمك الظاهر في لوحة الأكثر ذكرًا</label><input id="profileDisplayName" type="text" maxlength="24" autocomplete="nickname" placeholder="اكتب اسمك الجديد"><button id="profileSave" type="button">حفظ الاسم الجديد</button></div>
 <form id="authForm"><div id="authNameWrap" hidden><label>الاسم الظاهر للآخرين</label><input id="authName" type="text" maxlength="24" autocomplete="nickname" placeholder="اكتب اسمك الذي سيظهر في لوحة المتصدرين"></div><label>البريد الإلكتروني</label><input id="authEmail" type="email" required autocomplete="email"><label>كلمة المرور</label><input id="authPassword" type="password" minlength="6" required autocomplete="current-password"><button id="authSubmit" type="submit">تسجيل الدخول</button><button id="authToggle" type="button">إنشاء حساب جديد</button></form>
-<button id="authReset" type="button">نسيت كلمة المرور؟</button><button id="accountOut" type="button" hidden>تسجيل الخروج</button><p id="authFeedback" aria-live="polite"></p>
+<button id="authReset" type="button">نسيت كلمة المرور؟</button><button id="syncNowBtn" type="button" hidden>🔄 مزامنة العدادات الآن</button><button id="accountOut" type="button" hidden>تسجيل الخروج</button><p id="authFeedback" aria-live="polite"></p><p id="syncStatus" style="font-size:12px;color:#6b8073;margin:6px 0 0"></p>
 </div></div>
 
 <header>
@@ -1069,7 +1069,7 @@ window.azkariProgressApply = function(remote){
   Object.keys(src).forEach(function(k){
    const v = Number(src[k]);
    if(!isFinite(v)) return;
-   if(dst[k] === undefined || v > dst[k]){ dst[k] = v; changed = true; }
+   if(dst[k] === undefined || v < dst[k]){ dst[k] = v; changed = true; }
   });
  });
  if(!changed) return false;
@@ -1381,6 +1381,7 @@ function resetPage(){
    delete counts[page+"_"+index];
   });
 
+  if(typeof window.azkariMarkReset === "function") window.azkariMarkReset();
   save();
   render();
  }
@@ -2017,14 +2018,28 @@ function azkariTrimProgress(map){
  keys.forEach(function(d){ out[d]=map[d]; });
  return out;
 }
+let lastLocalResetAt=0;
+window.azkariMarkReset=function(){ lastLocalResetAt=Date.now(); };
 function pushProgressSoon(delay){
  if(!currentUser) return;
  clearTimeout(progressPushTimer);
  progressPushTimer=setTimeout(async function(){
   if(!currentUser) return;
-  try{ await setDoc(doc(db,"users",currentUser.uid),{dailyProgress:azkariTrimProgress(window.azkariProgressExport())},{merge:true}); }
-  catch(e){ console.warn("Progress sync save failed",e); }
+  try{
+   const ref=doc(db,"users",currentUser.uid);
+   /* نسحب أولًا وندمج، وبعدها نرفع، عشان جهاز قديم ما يمسحش تقدم جهاز تاني */
+   if(Date.now()-lastLocalResetAt > 15000){
+    const snap=await getDoc(ref);
+    if(snap.exists()) window.azkariProgressApply(snap.data().dailyProgress||{});
+   }
+   await setDoc(ref,{dailyProgress:azkariTrimProgress(window.azkariProgressExport())},{merge:true});
+   setSyncStatus("آخر مزامنة: "+new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}));
+  }catch(e){ console.warn("Progress sync save failed",e); }
  }, delay||3000);
+}
+function setSyncStatus(text){
+ const el=document.getElementById("syncStatus");
+ if(el) el.textContent=text||"";
 }
 async function syncProgressFromAccount(){
  if(!currentUser || typeof window.azkariProgressApply!=="function") return;
@@ -2033,9 +2048,15 @@ async function syncProgressFromAccount(){
   const remote=snap.exists()?(snap.data().dailyProgress||{}):{};
   window.azkariProgressApply(remote);
   pushProgressSoon(1500);
- }catch(e){ console.warn("Progress sync load failed",e); }
+  setSyncStatus("آخر مزامنة: "+new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}));
+ }catch(e){ console.warn("Progress sync load failed",e); setSyncStatus("تعذر جلب العدادات من الحساب."); }
 }
 window.azkariProgressNotify=function(){ pushProgressSoon(3000); };
+window.azkariSyncNow=async function(){
+ if(!currentUser){ setSyncStatus("سجّل الدخول الأول."); return; }
+ setSyncStatus("جارٍ المزامنة…");
+ await syncProgressFromAccount();
+};
 let register=false;let currentUser=null;
 const panel=$("authPanel"),feedback=$("authFeedback");
 const msg=t=>feedback.textContent=t;
@@ -2059,6 +2080,7 @@ onAuthStateChanged(auth,async user=>{
  }
  $("authForm").hidden=!!user;
  $("authReset").hidden=!!user;
+ $("syncNowBtn").hidden=!user;
  $("accountOut").hidden=!user;
  $("accountTitle").textContent=user?"حسابك":"تسجيل الدخول";
 });
@@ -2124,6 +2146,10 @@ window.azkariToggleMyName=async()=>{
   window.azkariLoadLeaderboard();
  }catch(e){if(st)st.textContent="تعذر تغيير إعداد الاسم.";console.warn(e);}
 };
+$("syncNowBtn").onclick=()=>{ if(window.azkariSyncNow) window.azkariSyncNow(); };
+document.addEventListener("visibilitychange",function(){
+ if(document.visibilityState==="visible" && currentUser) syncProgressFromAccount();
+});
 $("accountOpen").onclick=()=>{panel.hidden=false;};
 $("authClose").onclick=()=>panel.hidden=true;
 $("authToggle").onclick=()=>{register=!register;$("authNameWrap").hidden=!register;$("authName").required=register;$("authSubmit").textContent=register?"إنشاء الحساب":"تسجيل الدخول";$("authToggle").textContent=register?"لديك حساب؟ دخول":"إنشاء حساب جديد";};
