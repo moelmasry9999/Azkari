@@ -58,6 +58,11 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 .t[c=iqlab]{color:#0aa0e0}
 j{color:#00796b;font-weight:400}
 
+.word-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;font:700 13px Cairo,sans-serif;color:#26402f}
+.word-row span{flex:0 0 96px}
+.word-row select,.word-row input{flex:1;min-width:0;border:1px solid #cfe0d2;border-radius:10px;padding:9px;font:700 13px Cairo,sans-serif;background:#f7fbf4;color:#20422f}
+body.dark .word-row{color:#dbe8df}
+body.dark .word-row select,body.dark .word-row input{background:#16281c;border-color:#24402c;color:#e6f0e8}
 .repeat-row{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:700 13px Cairo,sans-serif;color:#26402f}
 .repeat-row select{border:1px solid #cfe0d2;border-radius:10px;padding:8px 10px;font:700 13px Cairo,sans-serif;background:#f7fbf4;color:#20422f}
 body.dark .repeat-row{color:#dbe8df}
@@ -162,6 +167,7 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
  <button id="openSearch" type="button">🔍 بحث</button>
  <button id="openMark" type="button">🔖 علامتي</button>
  <button id="btnFs" type="button">⛶ ملء الشاشة</button>
+ <button id="openWord" type="button">📋 وردي</button>
 </div>
 
 <div class="mq-scroll" id="mqScroll"></div>
@@ -201,6 +207,8 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
   <button type="button" id="btnCopyFull">📋 نسخ مع التفسير</button>
   <button type="button" id="btnPlay">▶️ تشغيل الآية</button>
   <button type="button" id="btnPlayFrom">⏵ تشغيل من هنا</button>
+  <button type="button" id="btnFrom">📍 بداية وردي</button>
+  <button type="button" id="btnTo">🏁 نهاية وردي</button>
  </div>
 </div></div>
 
@@ -209,6 +217,20 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
  <div id="markBody"></div>
 </div></div>
 
+
+
+<div class="sheet" id="sheetWord"><div class="bg" data-close="1"></div><div class="panel">
+ <h3>وردي<button type="button" data-close="1">إغلاق</button></h3>
+ <div class="word-row"><span>من</span><select id="wSurah1"></select><input id="wAyah1" type="number" min="1" value="1" inputmode="numeric"></div>
+ <div class="word-row"><span>إلى</span><select id="wSurah2"></select><input id="wAyah2" type="number" min="1" value="7" inputmode="numeric"></div>
+ <div class="word-row"><span>كل آية تتكرر</span><select id="wPer"><option>1</option><option>2</option><option>3</option><option>5</option><option>7</option><option>10</option></select></div>
+ <div class="word-row"><span>الورد كله يتكرر</span><select id="wTimes"><option>1</option><option>2</option><option>3</option><option>5</option><option>7</option><option>10</option></select></div>
+ <p id="wInfo" style="font-size:12px;color:#6b8073;margin:4px 2px 10px;font-weight:700"></p>
+ <div class="ayah-actions">
+  <button type="button" class="pri" id="wPlay">▶ تشغيل الورد</button>
+  <button type="button" id="wSave">💾 حفظ وردي</button>
+ </div>
+</div></div>
 
 <div class="player" id="player" hidden>
  <button id="pPlay" type="button">▶</button>
@@ -504,18 +526,19 @@ const RECITERS={alafasy:'Alafasy_128kbps',maher:'MaherAlMuaiqly128kbps',husary:'
 let reciter=localStorage.getItem('azkari_reciter')||'alafasy';
 if(!RECITERS[reciter]) reciter='alafasy';
 const audioEl=new Audio(); audioEl.preload='none';
-let playingG=null, continuous=false, repeatTimes=1, repeatLeft=1;
+let playingG=null, continuous=false, repeatTimes=1;
+let seq=[], seqI=0, perA=1, perLeft=1, rangeLeft=1;
 function audioUrl(g){
  const loc=locate(g);
  const ss=String(loc.s+1).padStart(3,'0'), aa=String(loc.a).padStart(3,'0');
  return 'https://everyayah.com/data/'+RECITERS[reciter]+'/'+ss+aa+'.mp3';
 }
 function clearPlaying(){ document.querySelectorAll('.ay.playing').forEach(el=>el.classList.remove('playing')); }
-function labelOf(g){ const loc=locate(g); return Q.data.s[loc.s].plain+' · '+ar(loc.a)+(repeatTimes>1?' ×'+ar(repeatTimes):''); }
+function labelOf(g){ const loc=locate(g); return Q.data.s[loc.s].plain+' · '+ar(loc.a)+(perA>1?' ×'+ar(perA):'')+(seq.length>1?' · '+ar(seqI+1)+'/'+ar(seq.length):''); }
 function showPlayer(){ $('player').hidden=false; $('pLabel').textContent=labelOf(playingG||1); $('pPlay').textContent=audioEl.paused?'▶':'⏸'; }
-async function playAyah(g,cont){
+async function playOne(g){
  g=Math.max(1,Math.min(Q.total,g));
- playingG=g; continuous=!!cont; repeatLeft=repeatTimes;
+ playingG=g;
  const page=Q.data.page[g-1];
  const el=document.querySelector('.pg[data-p="'+page+'"]');
  if(el && !el.dataset.done) await renderPageEl(el);
@@ -527,10 +550,23 @@ async function playAyah(g,cont){
  audioEl.play().catch(()=>{});
  showPlayer();
 }
+function startSeq(list,per,times){
+ if(!list || !list.length) return;
+ seq=list; seqI=0; perA=Math.max(1,per||1); perLeft=perA; rangeLeft=Math.max(1,times||1);
+ playOne(seq[0]);
+}
+async function playAyah(g,cont){
+ g=Math.max(1,Math.min(Q.total,g));
+ continuous=!!cont;
+ const list=[];
+ if(cont){ for(let i=g;i<=Q.total;i++) list.push(i); } else { list.push(g); }
+ startSeq(list,repeatTimes,1);
+}
 audioEl.addEventListener('ended',()=>{
- if(repeatLeft>1){ repeatLeft--; audioEl.currentTime=0; audioEl.play().catch(()=>{}); return; }
- repeatLeft=repeatTimes;
- if(continuous && playingG && playingG<Q.total){ playAyah(playingG+1,true); return; }
+ if(perLeft>1){ perLeft--; audioEl.currentTime=0; audioEl.play().catch(()=>{}); return; }
+ perLeft=perA;
+ if(seqI<seq.length-1){ seqI++; playOne(seq[seqI]); return; }
+ if(rangeLeft>1){ rangeLeft--; seqI=0; playOne(seq[0]); return; }
  showPlayer();
 });
 audioEl.addEventListener('pause',()=>{ if(!$('player').hidden) $('pPlay').textContent='▶'; });
@@ -539,8 +575,8 @@ $('pPlay').addEventListener('click',()=>{
  if(audioEl.paused){ if(!playingG) playAyah(1,false); else audioEl.play().catch(()=>{}); }
  else audioEl.pause();
 });
-$('pPrev').addEventListener('click',()=>{ if(playingG) playAyah(playingG-1,continuous); });
-$('pNext').addEventListener('click',()=>{ if(playingG) playAyah(playingG+1,continuous); });
+$('pPrev').addEventListener('click',()=>{ if(!seq.length) return; seqI=Math.max(0,seqI-1); perLeft=perA; playOne(seq[seqI]); });
+$('pNext').addEventListener('click',()=>{ if(!seq.length) return; seqI=Math.min(seq.length-1,seqI+1); perLeft=perA; playOne(seq[seqI]); });
 $('pClose').addEventListener('click',()=>{ audioEl.pause(); audioEl.removeAttribute('src'); clearPlaying(); playingG=null; continuous=false; $('player').hidden=true; });
 $('pReciter').value=reciter;
 $('pReciter').addEventListener('change',e=>{
@@ -552,7 +588,7 @@ if(repeatSel){
  repeatSel.value=String(Number(localStorage.getItem('azkari_repeat')||1)||1);
  repeatTimes=Number(repeatSel.value)||1;
  repeatSel.addEventListener('change',e=>{
-  repeatTimes=Number(e.target.value)||1; repeatLeft=repeatTimes;
+  repeatTimes=Number(e.target.value)||1;
   localStorage.setItem('azkari_repeat',String(repeatTimes));
   if(playingG) showPlayer();
  });
@@ -563,6 +599,74 @@ $('btnPlayFrom').addEventListener('click',()=>{ if(curAyah){ closeSheets(); play
 /* ملء الشاشة */
 $('btnFs').addEventListener('click',()=>{ document.body.classList.add('fs'); window.scrollBy(0,-1); });
 $('fsExit').addEventListener('click',()=>{ document.body.classList.remove('fs'); });
+
+
+/* ===== وردي ===== */
+const LS_WORD='azkari_word';
+function fillSurahSelects(){
+ const opts=Q.data.s.map((s,i)=>'<option value="'+(i+1)+'">'+ar(i+1)+' · '+s.plain+'</option>').join('');
+ $('wSurah1').innerHTML=opts; $('wSurah2').innerHTML=opts;
+}
+function syncMax(){
+ const i1=+$('wSurah1').value-1, i2=+$('wSurah2').value-1;
+ $('wAyah1').max=Q.data.s[i1].count; $('wAyah2').max=Q.data.s[i2].count;
+ if(+$('wAyah1').value>Q.data.s[i1].count) $('wAyah1').value=Q.data.s[i1].count;
+ if(+$('wAyah2').value>Q.data.s[i2].count) $('wAyah2').value=Q.data.s[i2].count;
+}
+const wordG=(surah,ayah)=>Q.starts[surah-1]+(ayah-1);
+function wordRange(){
+ syncMax();
+ const s1=+$('wSurah1').value,a1=Math.max(1,+$('wAyah1').value||1);
+ const s2=+$('wSurah2').value,a2=Math.max(1,+$('wAyah2').value||1);
+ const g1=wordG(s1,a1), g2=wordG(s2,a2);
+ if(g2<g1){ $('wInfo').textContent='النهاية قبل البداية، ظبطها.'; return null; }
+ $('wInfo').textContent='من '+Q.data.s[s1-1].plain+' '+ar(a1)+' إلى '+Q.data.s[s2-1].plain+' '+ar(a2)+' · '+ar(g2-g1+1)+' آية';
+ return {g1:g1,g2:g2,s1:s1,a1:a1,s2:s2,a2:a2};
+}
+function loadWord(){ try{ return JSON.parse(localStorage.getItem(LS_WORD)||'null'); }catch(e){ return null; } }
+function applyWord(w){
+ if(!w) return;
+ $('wSurah1').value=w.s1; $('wAyah1').value=w.a1;
+ $('wSurah2').value=w.s2; $('wAyah2').value=w.a2;
+ $('wPer').value=String(w.per||1); $('wTimes').value=String(w.times||1);
+ syncMax(); wordRange();
+}
+$('openWord').addEventListener('click',()=>{
+ fillSurahSelects(); applyWord(loadWord()); openSheet('sheetWord');
+});
+['wSurah1','wSurah2','wAyah1','wAyah2'].forEach(id=>$(id).addEventListener('change',wordRange));
+$('wPlay').addEventListener('click',()=>{
+ const r=wordRange(); if(!r) return;
+ const list=[]; for(let g=r.g1;g<=r.g2;g++) list.push(g);
+ const per=Number($('wPer').value)||1, times=Number($('wTimes').value)||1;
+ localStorage.setItem(LS_WORD,JSON.stringify({s1:r.s1,a1:r.a1,s2:r.s2,a2:r.a2,per:per,times:times}));
+ closeSheets();
+ startSeq(list,per,times);
+ toast('تشغيل الورد: '+ar(list.length)+' آية');
+});
+$('wSave').addEventListener('click',()=>{
+ const r=wordRange(); if(!r) return;
+ localStorage.setItem(LS_WORD,JSON.stringify({s1:r.s1,a1:r.a1,s2:r.s2,a2:r.a2,per:Number($('wPer').value)||1,times:Number($('wTimes').value)||1}));
+ toast('اتحفظ وردك');
+});
+$('btnFrom').addEventListener('click',()=>{
+ if(!curAyah) return;
+ const loc=locate(curAyah);
+ fillSurahSelects();
+ const w=loadWord()||{s2:loc.s+1,a2:loc.a,per:1,times:1};
+ w.s1=loc.s+1; w.a1=loc.a;
+ localStorage.setItem(LS_WORD,JSON.stringify(w));
+ applyWord(w); closeSheets(); openSheet('sheetWord');
+});
+$('btnTo').addEventListener('click',()=>{
+ if(!curAyah) return;
+ const loc=locate(curAyah);
+ fillSurahSelects();
+ const w=loadWord()||{s1:1,a1:1,per:1,times:1};
+ w.s2=loc.s+1; w.a2=loc.a;
+ localStorage.setItem(LS_WORD,JSON.stringify(w));
+ applyWord(w); closeSheets(); openSheet('sheetWord');
+});
 
 /* ===== مزامنة ===== */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
