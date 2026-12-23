@@ -526,7 +526,16 @@ $('pageInput').addEventListener('change',e=>{ const v=parseInt(e.target.value,10
 const RECITERS={alafasy:'Alafasy_128kbps',maher:'MaherAlMuaiqly128kbps',husary:'Husary_128kbps',basit:'Abdul_Basit_Murattal_192kbps',minshawy:'Minshawy_Murattal_128kbps',sudais:'Abdurrahmaan_As-Sudais_192kbps'};
 let reciter=localStorage.getItem('azkari_reciter')||'alafasy';
 if(!RECITERS[reciter]) reciter='alafasy';
-const audioEl=new Audio(); audioEl.preload='none';
+const audioEl=new Audio(); audioEl.preload='auto';
+const preloadPool=new Map();
+function prefetchAyah(g){
+ if(!g||g<1||g>Q.total) return;
+ const u=audioUrl(g);
+ if(preloadPool.has(u)) return;
+ const a=new Audio(); a.preload='auto'; a.src=u; a.load();
+ preloadPool.set(u,a);
+ if(preloadPool.size>8){ const k=preloadPool.keys().next().value; preloadPool.delete(k); }
+}
 let playingG=null, continuous=false, repeatTimes=1;
 let seq=[], seqI=0, perA=1, perLeft=1, rangeLeft=1;
 function audioUrl(g){
@@ -540,6 +549,11 @@ function showPlayer(){ $('player').hidden=false; $('pLabel').textContent=labelOf
 async function playOne(g){
  g=Math.max(1,Math.min(Q.total,g));
  playingG=g;
+ /* الصوت يبدأ الأول قبل أي حاجة، عشان مفيش سكتة بين الآيات */
+ audioEl.src=audioUrl(g);
+ audioEl.play().catch(()=>{});
+ prefetchAyah(seq[seqI+1]); prefetchAyah(seq[seqI+2]);
+ showPlayer();
  const page=Q.data.page[g-1];
  const el=document.querySelector('.pg[data-p="'+page+'"]');
  if(el && !el.dataset.done) await renderPageEl(el);
@@ -547,9 +561,6 @@ async function playOne(g){
  if(target) target.scrollIntoView({block:'center',behavior:'smooth'});
  clearPlaying();
  if(target) target.classList.add('playing');
- audioEl.src=audioUrl(g);
- audioEl.play().catch(()=>{});
- showPlayer();
 }
 function startSeq(list,per,times){
  if(!list || !list.length) return;
