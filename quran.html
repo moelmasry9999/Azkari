@@ -248,11 +248,17 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
   <option value="minshawy">المنشاوي</option>
   <option value="sudais">السديس</option>
  </select></div>
+ <div class="word-row"><span>الجودة</span><select id="dlQuality">
+  <option value="128">عالية (حجم أكبر)</option>
+  <option value="64">متوسطة (نص الحجم)</option>
+ </select></div>
  <div class="word-row"><span>السورة</span><select id="dlSurah"></select></div>
  <p id="dlInfo" style="font-size:12px;color:#6b8073;margin:4px 2px 10px;font-weight:700">بتتحمل مرة واحدة وتشتغل بعدها من غير نت.</p>
+ <p id="dlSpace" style="font-size:11px;color:#8a9c90;margin:0 2px 8px"></p>
  <div class="dl-bar"><div id="dlFill"></div></div>
  <div class="ayah-actions">
   <button type="button" class="pri" id="dlStart">⬇️ تحميل السورة</button>
+  <button type="button" id="dlAll">📚 تحميل القرآن كله</button>
   <button type="button" id="dlClear">🗑️ مسح المحمّل</button>
  </div>
 </div></div>
@@ -548,6 +554,9 @@ $('pageInput').addEventListener('change',e=>{ const v=parseInt(e.target.value,10
 
 /* ===== التلاوة الصوتية ===== */
 const RECITERS={alafasy:'Alafasy_128kbps',maher:'MaherAlMuaiqly128kbps',husary:'Husary_128kbps',basit:'Abdul_Basit_Murattal_192kbps',minshawy:'Minshawy_Murattal_128kbps',sudais:'Abdurrahmaan_As-Sudais_192kbps'};
+const RECITERS64={alafasy:'Alafasy_64kbps',maher:'MaherAlMuaiqly64kbps',husary:'Husary_64kbps',basit:'Abdul_Basit_Murattal_64kbps',minshawy:'Minshawy_Murattal_64kbps',sudais:'Abdurrahmaan_As-Sudais_64kbps'};
+let quality=localStorage.getItem('azkari_q_quality')||'128';
+function recFolder(rec){ return (quality==='64'?RECITERS64:RECITERS)[rec]||RECITERS[rec]; }
 let reciter=localStorage.getItem('azkari_reciter')||'alafasy';
 if(!RECITERS[reciter]) reciter='alafasy';
 const audioEl=new Audio(); audioEl.preload='auto';
@@ -565,7 +574,7 @@ let seq=[], seqI=0, perA=1, perLeft=1, rangeLeft=1;
 function audioUrl(g){
  const loc=locate(g);
  const ss=String(loc.s+1).padStart(3,'0'), aa=String(loc.a).padStart(3,'0');
- return 'https://everyayah.com/data/'+RECITERS[reciter]+'/'+ss+aa+'.mp3';
+ return 'https://everyayah.com/data/'+recFolder(reciter)+'/'+ss+aa+'.mp3';
 }
 function clearPlaying(){ document.querySelectorAll('.ay.playing').forEach(el=>el.classList.remove('playing')); }
 function labelOf(g){ const loc=locate(g); return Q.data.s[loc.s].plain+' · '+ar(loc.a)+(perA>1?' ×'+ar(perA):'')+(seq.length>1?' · '+ar(seqI+1)+'/'+ar(seq.length):''); }
@@ -709,13 +718,46 @@ function fillDlSurahs(){
 $('openDl').addEventListener('click',()=>{ fillDlSurahs(); openSheet('sheetDl'); });
 $('dlReciter').addEventListener('change',()=>{ if($('dlReciter').value) localStorage.setItem('azkari_reciter',$('dlReciter').value); });
 $('dlStart').addEventListener('click',async ()=>{
+ if(dlBusy) return;
  const idx=+$('dlSurah').value-1, rec=$('dlReciter').value;
+ dlBusy=true; $('dlAll').disabled=true; $('dlStart').disabled=true;
+ $('dlInfo').textContent='بيتحمّل '+Q.data.s[idx].plain+'…';
+ const failed=await downloadSurahAt(idx, rec, '');
+ $('dlInfo').textContent='خلصت '+Q.data.s[idx].plain+(failed?(' — '+ar(failed)+' آية مانزلتش، جرّب تاني'):' — شغالة أوفلاين')+' ✅';
+ $('dlFill').style.width='0%';
+ $('dlAll').disabled=false; $('dlStart').disabled=false;
+ dlBusy=false; refreshSpace();
+});
+$('dlClear').addEventListener('click',async ()=>{
+ if(await caches.delete(AUDIO_CACHE)) $('dlInfo').textContent='اتمسحت التلاوة المحمّلة.';
+ else $('dlInfo').textContent='مفيش تلاوة محمّلة.';
+ $('dlFill').style.width='0%';
+});
+
+
+/* الجودة والمساحة */
+function refreshSpace(){
+ const box=$('dlSpace'); if(!box) return;
+ if(navigator.storage && navigator.storage.estimate){
+  navigator.storage.estimate().then(e=>{
+   const used=(e.usage||0)/1024/1024, quota=(e.quota||0)/1024/1024;
+   box.textContent='مستخدم على الموقع: '+ar(Math.round(used))+' ميجا · المتاح: '+ar(Math.round(quota))+' ميجا';
+  }).catch(()=>{ box.textContent=''; });
+ } else box.textContent='';
+}
+$('dlQuality').value=quality;
+$('dlQuality').addEventListener('change',e=>{
+ quality=e.target.value; localStorage.setItem('azkari_q_quality',quality);
+});
+$('openDl').addEventListener('click',()=>{ refreshSpace(); $('dlQuality').value=quality; },true);
+
+let dlBusy=false;
+async function downloadSurahAt(idx, rec, labelPrefix){
  const s=Q.data.s[idx], total=s.count;
- const base='https://everyayah.com/data/'+RECITERS[rec]+'/';
+ const base='https://everyayah.com/data/'+recFolder(rec)+'/';
  const ss=String(idx+1).padStart(3,'0');
  const cache=await caches.open(AUDIO_CACHE);
  let done=0, failed=0;
- $('dlInfo').textContent='بيتحمّل '+s.plain+'…';
  for(let a=1;a<=total;a++){
   const url=base+ss+String(a).padStart(3,'0')+'.mp3';
   try{
@@ -723,16 +765,29 @@ $('dlStart').addEventListener('click',async ()=>{
    if(!hit){ const r=await fetch(url,{mode:'cors'}); if(r && r.ok) await cache.put(url,r); else failed++; }
   }catch(e){ failed++; }
   done++;
-  $('dlFill').style.width=Math.round(done/total*100)+'%';
-  $('dlInfo').textContent='بيتحمّل '+s.plain+': '+ar(done)+' من '+ar(total)+' آية';
+  if(done%3===0||done===total){
+   $('dlFill').style.width=Math.round(done/total*100)+'%';
+   $('dlInfo').textContent=labelPrefix+s.plain+': '+ar(done)+' من '+ar(total)+' آية';
+  }
  }
- $('dlInfo').textContent='خلصت '+s.plain+(failed?(' — '+ar(failed)+' آية مانزلتش، جرّب تاني'):' — شغالة أوفلاين')+' ✅';
- $('dlFill').style.width='0%';
-});
-$('dlClear').addEventListener('click',async ()=>{
- if(await caches.delete(AUDIO_CACHE)) $('dlInfo').textContent='اتمسحت التلاوة المحمّلة.';
- else $('dlInfo').textContent='مفيش تلاوة محمّلة.';
- $('dlFill').style.width='0%';
+ return failed;
+}
+$('dlAll').addEventListener('click',async ()=>{
+ if(dlBusy) return;
+ const rec=$('dlReciter').value;
+ dlBusy=true;
+ $('dlAll').disabled=true; $('dlStart').disabled=true;
+ let totalFailed=0;
+ for(let i=0;i<Q.data.s.length;i++){
+  $('dlFill').style.width=Math.round(i/Q.data.s.length*100)+'%';
+  $('dlInfo').textContent='القرآن كله: سورة '+ar(i+1)+' من ١١٤';
+  try{ totalFailed+=await downloadSurahAt(i, rec, 'سورة '); }catch(e){ totalFailed+=1; }
+ }
+ $('dlFill').style.width='100%';
+ $('dlInfo').textContent='خلص القرآن كله'+(totalFailed?(' — '+ar(totalFailed)+' آية مانزلتش'):' ✅');
+ setTimeout(()=>{$('dlFill').style.width='0%';},1500);
+ $('dlAll').disabled=false; $('dlStart').disabled=false;
+ dlBusy=false; refreshSpace();
 });
 
 /* ===== مزامنة ===== */
