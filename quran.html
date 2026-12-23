@@ -167,7 +167,7 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
  <button id="openSearch" type="button">🔍 بحث</button>
  <button id="openMark" type="button">🔖 علامتي</button>
  <button id="btnFs" type="button">⛶ ملء الشاشة</button>
- <button id="openWord" type="button">📋 وردي</button>
+ <button id="openWord" type="button">📋 لوحي</button>
 </div>
 
 <div class="mq-scroll" id="mqScroll"></div>
@@ -207,8 +207,8 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
   <button type="button" id="btnCopyFull">📋 نسخ مع التفسير</button>
   <button type="button" id="btnPlay">▶️ تشغيل الآية</button>
   <button type="button" id="btnPlayFrom">⏵ تشغيل من هنا</button>
-  <button type="button" id="btnFrom">📍 بداية وردي</button>
-  <button type="button" id="btnTo">🏁 نهاية وردي</button>
+  <button type="button" id="btnFrom">📍 بداية اللوح</button>
+  <button type="button" id="btnTo">🏁 نهاية اللوح</button>
  </div>
 </div></div>
 
@@ -220,15 +220,16 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
 
 
 <div class="sheet" id="sheetWord"><div class="bg" data-close="1"></div><div class="panel">
- <h3>وردي<button type="button" data-close="1">إغلاق</button></h3>
- <div class="word-row"><span>من</span><select id="wSurah1"></select><input id="wAyah1" type="number" min="1" value="1" inputmode="numeric"></div>
- <div class="word-row"><span>إلى</span><select id="wSurah2"></select><input id="wAyah2" type="number" min="1" value="7" inputmode="numeric"></div>
+ <h3>لوحي<button type="button" data-close="1">إغلاق</button></h3>
+ <div class="word-row"><span>السورة</span><select id="wSurah1"></select></div>
+ <div class="word-row"><span>من آية</span><input id="wAyah1" type="number" min="1" value="1" inputmode="numeric"></div>
+ <div class="word-row"><span>إلى آية</span><input id="wAyah2" type="number" min="1" value="7" inputmode="numeric"></div>
  <div class="word-row"><span>كل آية تتكرر</span><select id="wPer"><option>1</option><option>2</option><option>3</option><option>5</option><option>7</option><option>10</option></select></div>
- <div class="word-row"><span>الورد كله يتكرر</span><select id="wTimes"><option>1</option><option>2</option><option>3</option><option>5</option><option>7</option><option>10</option></select></div>
+ <div class="word-row"><span>اللوح كله يتكرر</span><select id="wTimes"><option>1</option><option>2</option><option>3</option><option>5</option><option>7</option><option>10</option></select></div>
  <p id="wInfo" style="font-size:12px;color:#6b8073;margin:4px 2px 10px;font-weight:700"></p>
  <div class="ayah-actions">
-  <button type="button" class="pri" id="wPlay">▶ تشغيل الورد</button>
-  <button type="button" id="wSave">💾 حفظ وردي</button>
+  <button type="button" class="pri" id="wPlay">▶ تشغيل اللوح</button>
+  <button type="button" id="wSave">💾 حفظ اللوح</button>
  </div>
 </div></div>
 
@@ -604,57 +605,53 @@ $('fsExit').addEventListener('click',()=>{ document.body.classList.remove('fs');
 /* ===== وردي ===== */
 const LS_WORD='azkari_word';
 function fillSurahSelects(){
- const opts=Q.data.s.map((s,i)=>'<option value="'+(i+1)+'">'+ar(i+1)+' · '+s.plain+'</option>').join('');
- $('wSurah1').innerHTML=opts; $('wSurah2').innerHTML=opts;
+ const opts=Q.data.s.map((s,i)=>'<option value="'+(i+1)+'">'+ar(i+1)+' · '+s.plain+' ('+ar(s.count)+')</option>').join('');
+ $('wSurah1').innerHTML=opts;
 }
 function syncMax(){
- const i1=+$('wSurah1').value-1, i2=+$('wSurah2').value-1;
- $('wAyah1').max=Q.data.s[i1].count; $('wAyah2').max=Q.data.s[i2].count;
- if(+$('wAyah1').value>Q.data.s[i1].count) $('wAyah1').value=Q.data.s[i1].count;
- if(+$('wAyah2').value>Q.data.s[i2].count) $('wAyah2').value=Q.data.s[i2].count;
+ const i=+$('wSurah1').value-1, n=Q.data.s[i].count;
+ $('wAyah1').max=n; $('wAyah2').max=n;
+ if(+$('wAyah1').value>n) $('wAyah1').value=n;
+ if(+$('wAyah2').value>n) $('wAyah2').value=n;
 }
 const wordG=(surah,ayah)=>Q.starts[surah-1]+(ayah-1);
 function wordRange(){
  syncMax();
- const s1=+$('wSurah1').value,a1=Math.max(1,+$('wAyah1').value||1);
- const s2=+$('wSurah2').value,a2=Math.max(1,+$('wAyah2').value||1);
- const g1=wordG(s1,a1), g2=wordG(s2,a2);
- if(g2<g1){ $('wInfo').textContent='النهاية قبل البداية، ظبطها.'; return null; }
- $('wInfo').textContent='من '+Q.data.s[s1-1].plain+' '+ar(a1)+' إلى '+Q.data.s[s2-1].plain+' '+ar(a2)+' · '+ar(g2-g1+1)+' آية';
- return {g1:g1,g2:g2,s1:s1,a1:a1,s2:s2,a2:a2};
+ const s1=+$('wSurah1').value;
+ const a1=Math.max(1,+$('wAyah1').value||1), a2=Math.max(1,+$('wAyah2').value||1);
+ if(a2<a1){ $('wInfo').textContent='«إلى آية» لازم تكون بعد «من آية».'; return null; }
+ const g1=wordG(s1,a1), g2=wordG(s1,a2);
+ $('wInfo').textContent=Q.data.s[s1-1].plain+' · من آية '+ar(a1)+' إلى '+ar(a2)+' · '+ar(g2-g1+1)+' آية';
+ return {g1:g1,g2:g2,s1:s1,a1:a1,a2:a2};
 }
 function loadWord(){ try{ return JSON.parse(localStorage.getItem(LS_WORD)||'null'); }catch(e){ return null; } }
 function applyWord(w){
  if(!w) return;
- $('wSurah1').value=w.s1; $('wAyah1').value=w.a1;
- $('wSurah2').value=w.s2; $('wAyah2').value=w.a2;
+ $('wSurah1').value=w.s1||1; $('wAyah1').value=w.a1||1; $('wAyah2').value=w.a2||1;
  $('wPer').value=String(w.per||1); $('wTimes').value=String(w.times||1);
  syncMax(); wordRange();
 }
-$('openWord').addEventListener('click',()=>{
- fillSurahSelects(); applyWord(loadWord()); openSheet('sheetWord');
-});
-['wSurah1','wSurah2','wAyah1','wAyah2'].forEach(id=>$(id).addEventListener('change',wordRange));
+$('openWord').addEventListener('click',()=>{ fillSurahSelects(); applyWord(loadWord()); openSheet('sheetWord'); });
+['wSurah1','wAyah1','wAyah2'].forEach(id=>$(id).addEventListener('change',wordRange));
 $('wPlay').addEventListener('click',()=>{
  const r=wordRange(); if(!r) return;
  const list=[]; for(let g=r.g1;g<=r.g2;g++) list.push(g);
  const per=Number($('wPer').value)||1, times=Number($('wTimes').value)||1;
- localStorage.setItem(LS_WORD,JSON.stringify({s1:r.s1,a1:r.a1,s2:r.s2,a2:r.a2,per:per,times:times}));
- closeSheets();
- startSeq(list,per,times);
- toast('تشغيل الورد: '+ar(list.length)+' آية');
+ localStorage.setItem(LS_WORD,JSON.stringify({s1:r.s1,a1:r.a1,a2:r.a2,per:per,times:times}));
+ closeSheets(); startSeq(list,per,times);
+ toast('تشغيل اللوح: '+ar(list.length)+' آية');
 });
 $('wSave').addEventListener('click',()=>{
  const r=wordRange(); if(!r) return;
- localStorage.setItem(LS_WORD,JSON.stringify({s1:r.s1,a1:r.a1,s2:r.s2,a2:r.a2,per:Number($('wPer').value)||1,times:Number($('wTimes').value)||1}));
- toast('اتحفظ وردك');
+ localStorage.setItem(LS_WORD,JSON.stringify({s1:r.s1,a1:r.a1,a2:r.a2,per:Number($('wPer').value)||1,times:Number($('wTimes').value)||1}));
+ toast('اتحفظ اللوح');
 });
 $('btnFrom').addEventListener('click',()=>{
  if(!curAyah) return;
  const loc=locate(curAyah);
  fillSurahSelects();
- const w=loadWord()||{s2:loc.s+1,a2:loc.a,per:1,times:1};
- w.s1=loc.s+1; w.a1=loc.a;
+ const w=loadWord()||{a2:loc.a,per:1,times:1};
+ w.s1=loc.s+1; w.a1=loc.a; if(!w.a2||w.a2<loc.a) w.a2=loc.a;
  localStorage.setItem(LS_WORD,JSON.stringify(w));
  applyWord(w); closeSheets(); openSheet('sheetWord');
 });
@@ -662,8 +659,8 @@ $('btnTo').addEventListener('click',()=>{
  if(!curAyah) return;
  const loc=locate(curAyah);
  fillSurahSelects();
- const w=loadWord()||{s1:1,a1:1,per:1,times:1};
- w.s2=loc.s+1; w.a2=loc.a;
+ const w=loadWord()||{s1:loc.s+1,a1:loc.a,per:1,times:1};
+ w.s1=loc.s+1; w.a2=loc.a; if(!w.a1||w.a1>loc.a) w.a1=loc.a;
  localStorage.setItem(LS_WORD,JSON.stringify(w));
  applyWord(w); closeSheets(); openSheet('sheetWord');
 });
