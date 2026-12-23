@@ -28,10 +28,36 @@ body{
 }
 
 header{
+ position:relative;
  background:linear-gradient(135deg,#123b2b,#347b53);
  color:white;
  text-align:center;
  padding:32px 15px;
+}
+.header-actions{
+ position:absolute;
+ top:9px;
+ left:9px;
+ display:flex;
+ gap:7px;
+ z-index:5;
+}
+.hdr-btn{
+ display:inline-flex;align-items:center;justify-content:center;
+ width:36px;height:36px;
+ border:0;border-radius:11px;
+ background:#ffffff24;
+ color:#fff;
+ font-size:17px;line-height:1;
+ text-decoration:none;
+ cursor:pointer;
+ padding:0;
+}
+.hdr-btn:active{background:#ffffff3d}
+body.dark .hdr-btn{background:#ffffff1a}
+@media(max-width:520px){
+ .hdr-btn{width:33px;height:33px;font-size:16px;border-radius:10px}
+ .header-actions{top:7px;left:7px;gap:6px}
 }
 
 header h1{margin:0;font-size:30px}
@@ -419,6 +445,10 @@ body.dark .tracker-note,body.dark .progress-info{color:#cfe0d5}
 
 <header>
 
+ <div class="header-actions">
+  <button id="nightBtn" class="hdr-btn" type="button" onclick="toggleNightMode()" aria-label="الوضع الليلي">🌙</button>
+  <a class="hdr-btn" href="./quran.html" aria-label="المصحف" title="المصحف">📖</a>
+ </div>
  <h1>🌿 أذكاري</h1>
  <p>أذكار الصباح والمساء من القرآن والسنة</p>
 </header>
@@ -429,7 +459,6 @@ body.dark .tracker-note,body.dark .progress-info{color:#cfe0d5}
   <span id="topHijriDate">التاريخ الهجري: —</span>
   <span class="next-prayer" id="topNextPrayer">🕌 الأذان القادم: جارٍ تحميل المواقيت…</span>
  </div>
- <button id="nightBtn" type="button" onclick="toggleNightMode()">🌙 الوضع الليلي</button>
  <button id="morningBtn" class="active"
  onclick="changePage('morning')">☀️ أذكار الصباح</button>
 
@@ -996,7 +1025,10 @@ function playAllButton(){
 function applyNightLabel(){
  const b=document.getElementById("nightBtn");
  if(!b) return;
- b.textContent = document.body.classList.contains("dark") ? "☀️ الوضع النهاري" : "🌙 الوضع الليلي";
+ const dark=document.body.classList.contains("dark");
+ b.textContent = dark ? "☀️" : "🌙";
+ b.setAttribute("aria-label", dark ? "الوضع النهاري" : "الوضع الليلي");
+ b.title = dark ? "الوضع النهاري" : "الوضع الليلي";
 }
 function toggleNightMode(){
  const on=document.body.classList.toggle("dark");

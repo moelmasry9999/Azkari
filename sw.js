@@ -1,7 +1,9 @@
-const CACHE_NAME = 'azkari-pwa-v17';
+const CACHE_NAME = 'azkari-pwa-v18';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './quran.html',
+  './quran.json',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
@@ -84,17 +86,18 @@ self.addEventListener('fetch', event => {
   }
 
   event.respondWith((async () => {
-    const isPage = request.mode === 'navigate' || url.pathname.endsWith('/index.html');
+    const isPage = request.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/quran.html');
     if (isPage) {
+      const pageKey = url.pathname.endsWith('/quran.html') ? './quran.html' : './index.html';
       try {
         const response = await fetch(request, { cache: 'no-store' });
         if (response && response.ok) {
           const cache = await caches.open(CACHE_NAME);
-          cache.put('./index.html', response.clone());
+          cache.put(pageKey, response.clone());
         }
         return response;
       } catch (error) {
-        const fallback = await caches.match('./index.html');
+        const fallback = await caches.match(pageKey);
         if (fallback) return fallback;
         throw error;
       }
