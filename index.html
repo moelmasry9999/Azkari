@@ -997,6 +997,8 @@ function playDhikrFile(name,button){
   stopDhikrFile();
   return;
  }
+ /* ذكر واحد بس في نفس الوقت: أي تشغيل فردي يوقف تشغيل الصفحة كلها */
+ if(typeof resetPlayAll==="function") resetPlayAll();
  stopDhikrFile();
  const el=new Audio("./audio/"+name+".mp3");
  el.preload="auto";
