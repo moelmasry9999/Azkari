@@ -1,5 +1,4 @@
-const CACHE_NAME = 'azkari-pwa-v19';
-const MUSHAF_CACHE = 'azkari-mushaf-v1';
+const CACHE_NAME = 'azkari-pwa-v20';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -57,7 +56,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith('azkari-pwa-') && key !== CACHE_NAME).map(key => caches.delete(key)));
+    await Promise.all(keys.filter(key => (key.startsWith('azkari-pwa-') || key.startsWith('azkari-mushaf-')) && key !== CACHE_NAME).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
@@ -67,22 +66,6 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
 
-  /* صفحات المصحف المصورة: كاش منفصل، تتحمل أول ما تتعرض */
-  if (url.hostname === 'raw.githubusercontent.com' && url.pathname.indexOf('mushaf-madani-cdn') !== -1) {
-    event.respondWith((async () => {
-      const cache = await caches.open(MUSHAF_CACHE);
-      const hit = await cache.match(request);
-      if (hit) return hit;
-      try {
-        const response = await fetch(request, { mode: 'cors' });
-        if (response && response.ok) cache.put(request, response.clone());
-        return response;
-      } catch (error) {
-        throw error;
-      }
-    })());
-    return;
-  }
 
   if (url.origin !== self.location.origin) return;
 
