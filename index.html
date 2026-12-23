@@ -358,6 +358,35 @@ footer{
 .dhikr-reminder-status{font-size:12px;color:#52685a;margin-top:9px}
 @media(max-width:500px){.dhikr-reminder-box{padding:12px}.dhikr-reminder-controls{gap:7px}.dhikr-reminder-controls select{width:100%}.dhikr-reminder-controls button{flex:1 1 45%;padding:9px 8px}}
 
+body.dark{background:#0f1a14;color:#dfe9e2}
+body.dark header{background:linear-gradient(135deg,#08190f,#1d4531)}
+body.dark .top-info-bar{background:#0b1f16}
+body.dark nav button{background:#16241c;color:#cfe0d5;border-color:#22352a}
+body.dark nav button.active{background:#287451;color:#fff}
+body.dark .intro h2,body.dark .intro p{color:#dfe9e2}
+body.dark .progress{background:#16221b}
+body.dark .bar{background:#22352a}
+body.dark #status{color:#8aa392}
+body.dark .card{background:#16221b;border-right-color:#2f7d55;box-shadow:none}
+body.dark .card.done{background:#12261a}
+body.dark .number{color:#8fc7a6}
+body.dark .dhikr{color:#e8f1ea}
+body.dark .details{color:#8aa392}
+body.dark .counter{background:#1d3326;color:#d9eadf;border-color:#3a8a5e}
+body.dark .reset{background:#7d2f2f}
+body.dark .tracker-stat{background:#16221b;border-color:#22352a}
+body.dark .dhikr-reminder-box{background:#16221b;border-color:#22352a}
+body.dark .font-ctl{color:#a9c4b4}
+body.dark .font-ctl button{background:#16221b;color:#cfe0d5;border-color:#2b4a36}
+body.dark .fasting-box{background:#16221b;color:#dfe9e2}
+body.dark .fasting-box .hadith{background:#1d2e24}
+body.dark .auth-card{background:#16221b;color:#dfe9e2}
+body.dark .auth-card input{background:#0f1a14;color:#dfe9e2;border-color:#2b4a36}
+body.dark #guestRegisterReminder{background:#16221b!important;border-color:#22352a!important;color:#dfe9e2!important}
+body.dark #guestRegisterReminder p{color:#c9dccf!important}
+body.dark .dhikr-reminder-box h3{color:#9fd0b0}
+body.dark .dhikr-reminder-box p,body.dark .dhikr-reminder-box .hadith{color:#dfe9e2}
+body.dark .tracker-note,body.dark .progress-info{color:#cfe0d5}
 </style>
 </head>
 
@@ -400,6 +429,7 @@ footer{
   <span id="topHijriDate">التاريخ الهجري: —</span>
   <span class="next-prayer" id="topNextPrayer">🕌 الأذان القادم: جارٍ تحميل المواقيت…</span>
  </div>
+ <button id="nightBtn" type="button" onclick="toggleNightMode()">🌙 الوضع الليلي</button>
  <button id="morningBtn" class="active"
  onclick="changePage('morning')">☀️ أذكار الصباح</button>
 
@@ -573,7 +603,7 @@ source:"سنن أبي داود وابن ماجه 3871"
 },
 
 {
-title:"اللهم عالم الغيب والشهادة",
+title:"اللهم فاطر السماوات والأرض",
 text:`اللَّهُمَّ عَالِمَ الْغَيْبِ وَالشَّهَادَةِ، فَاطِرَ السَّمَاوَاتِ وَالْأَرْضِ، رَبَّ كُلِّ شَيْءٍ وَمَلِيكَهُ، أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا أَنْتَ، أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي وَمِنْ شَرِّ الشَّيْطَانِ وَشِرْكِهِ.`,
 count:1,
 source:"سنن الترمذي 3392"
@@ -958,6 +988,23 @@ let playAllList = [];
 function playAllButton(){
  return document.getElementById("playAllBtn");
 }
+
+/* الوضع الليلي */
+(function(){
+ try{ if(localStorage.getItem("azkari_night")==="1") document.body.classList.add("dark"); }catch(e){}
+})();
+function applyNightLabel(){
+ const b=document.getElementById("nightBtn");
+ if(!b) return;
+ b.textContent = document.body.classList.contains("dark") ? "☀️ الوضع النهاري" : "🌙 الوضع الليلي";
+}
+function toggleNightMode(){
+ const on=document.body.classList.toggle("dark");
+ try{ localStorage.setItem("azkari_night", on ? "1" : "0"); }catch(e){}
+ applyNightLabel();
+}
+window.toggleNightMode=toggleNightMode;
+document.addEventListener("DOMContentLoaded",applyNightLabel);
 
 /* حجم خط الأذكار */
 let dhikrFontStep=Number(localStorage.getItem("azkari_dhikr_font")||0)||0;
