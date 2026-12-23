@@ -699,7 +699,10 @@ onAuthStateChanged(auth,async user=>{
 });
 
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
- navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
+ navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(reg=>{
+  const ask=()=>{ const c=navigator.serviceWorker.controller; if(c) c.postMessage({type:'prefetch-mushaf'}); };
+  if(navigator.serviceWorker.controller) ask(); else navigator.serviceWorker.addEventListener('controllerchange',ask);
+ }).catch(()=>{});
 }
 boot().catch(err=>{ $('mqSub').textContent='تعذر تحميل المصحف. اتأكد من النت وجرّب تحديث الصفحة.'; console.warn(err); });
 </script>

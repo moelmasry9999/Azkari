@@ -1,4 +1,4 @@
-const CACHE_NAME = 'azkari-pwa-v26';
+const CACHE_NAME = 'azkari-pwa-v27';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -58,6 +58,25 @@ self.addEventListener('activate', event => {
     const keys = await caches.keys();
     await Promise.all(keys.filter(key => (key.startsWith('azkari-pwa-') || key.startsWith('azkari-mushaf-')) && key !== CACHE_NAME).map(key => caches.delete(key)));
     await self.clients.claim();
+  })());
+});
+
+
+/* تحميل نص المصحف والتجويد والتفسير للأوفلاين بعد أول فتح */
+self.addEventListener('message', event => {
+  const data = event.data || {};
+  if (data.type !== 'prefetch-mushaf') return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const urls = [];
+    for (let j = 1; j <= 30; j++) urls.push('./tj/j' + j + '.json');
+    urls.push('./tafsir.json');
+    for (const u of urls) {
+      try {
+        const hit = await cache.match(u);
+        if (!hit) await cache.add(u);
+      } catch (error) { /* نكمل الباقي */ }
+    }
   })());
 });
 
