@@ -1,4 +1,4 @@
-const CACHE_NAME = 'azkari-pwa-v27';
+const CACHE_NAME = 'azkari-pwa-v28';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -85,6 +85,19 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
 
+
+
+  /* تلاوة القرآن: تتقرأ من الكاش لو اتحملت، وإلا من النت */
+  if (url.hostname === 'everyayah.com') {
+    event.respondWith((async () => {
+      const key = url.origin + url.pathname;
+      const cache = await caches.open('azkari-quran-audio');
+      const hit = await cache.match(key);
+      if (hit) return hit;
+      return fetch(request);
+    })());
+    return;
+  }
 
   if (url.origin !== self.location.origin) return;
 

@@ -58,6 +58,9 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 .t[c=iqlab]{color:#0aa0e0}
 j{color:#00796b;font-weight:400}
 
+.dl-bar{height:8px;border-radius:6px;background:#e4ece2;overflow:hidden;margin:0 0 12px}
+.dl-bar div{height:100%;width:0;background:#287451;transition:width .2s}
+body.dark .dl-bar{background:#1d3325}
 .word-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;font:700 13px Cairo,sans-serif;color:#26402f}
 .word-row span{flex:0 0 96px}
 .word-row select,.word-row input{flex:1;min-width:0;border:1px solid #cfe0d2;border-radius:10px;padding:9px;font:700 13px Cairo,sans-serif;background:#f7fbf4;color:#20422f}
@@ -168,6 +171,7 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
  <button id="openMark" type="button">🔖 علامتي</button>
  <button id="btnFs" type="button">⛶ ملء الشاشة</button>
  <button id="openWord" type="button">📋 لوحي</button>
+ <button id="openDl" type="button">⬇️ تحميل التلاوة</button>
 </div>
 
 <div class="mq-scroll" id="mqScroll"></div>
@@ -230,6 +234,26 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
  <div class="ayah-actions">
   <button type="button" class="pri" id="wPlay">▶ تشغيل اللوح</button>
   <button type="button" id="wSave">💾 حفظ اللوح</button>
+ </div>
+</div></div>
+
+
+<div class="sheet" id="sheetDl"><div class="bg" data-close="1"></div><div class="panel">
+ <h3>تحميل التلاوة<button type="button" data-close="1">إغلاق</button></h3>
+ <div class="word-row"><span>القارئ</span><select id="dlReciter">
+  <option value="alafasy">العفاسي</option>
+  <option value="maher">ماهر المعيقلي</option>
+  <option value="husary">الحصري</option>
+  <option value="basit">عبد الباسط</option>
+  <option value="minshawy">المنشاوي</option>
+  <option value="sudais">السديس</option>
+ </select></div>
+ <div class="word-row"><span>السورة</span><select id="dlSurah"></select></div>
+ <p id="dlInfo" style="font-size:12px;color:#6b8073;margin:4px 2px 10px;font-weight:700">بتتحمل مرة واحدة وتشتغل بعدها من غير نت.</p>
+ <div class="dl-bar"><div id="dlFill"></div></div>
+ <div class="ayah-actions">
+  <button type="button" class="pri" id="dlStart">⬇️ تحميل السورة</button>
+  <button type="button" id="dlClear">🗑️ مسح المحمّل</button>
  </div>
 </div></div>
 
@@ -674,6 +698,41 @@ $('btnTo').addEventListener('click',()=>{
  w.s1=loc.s+1; w.a2=loc.a; if(!w.a1||w.a1>loc.a) w.a1=loc.a;
  localStorage.setItem(LS_WORD,JSON.stringify(w));
  applyWord(w); closeSheets(); openSheet('sheetWord');
+});
+
+
+/* ===== تحميل التلاوة للأوفلاين ===== */
+const AUDIO_CACHE='azkari-quran-audio';
+function fillDlSurahs(){
+ $('dlSurah').innerHTML=Q.data.s.map((s,i)=>'<option value="'+(i+1)+'">'+ar(i+1)+' · '+s.plain+' ('+ar(s.count)+' آية)</option>').join('');
+}
+$('openDl').addEventListener('click',()=>{ fillDlSurahs(); openSheet('sheetDl'); });
+$('dlReciter').addEventListener('change',()=>{ if($('dlReciter').value) localStorage.setItem('azkari_reciter',$('dlReciter').value); });
+$('dlStart').addEventListener('click',async ()=>{
+ const idx=+$('dlSurah').value-1, rec=$('dlReciter').value;
+ const s=Q.data.s[idx], total=s.count;
+ const base='https://everyayah.com/data/'+RECITERS[rec]+'/';
+ const ss=String(idx+1).padStart(3,'0');
+ const cache=await caches.open(AUDIO_CACHE);
+ let done=0, failed=0;
+ $('dlInfo').textContent='بيتحمّل '+s.plain+'…';
+ for(let a=1;a<=total;a++){
+  const url=base+ss+String(a).padStart(3,'0')+'.mp3';
+  try{
+   const hit=await cache.match(url);
+   if(!hit){ const r=await fetch(url,{mode:'cors'}); if(r && r.ok) await cache.put(url,r); else failed++; }
+  }catch(e){ failed++; }
+  done++;
+  $('dlFill').style.width=Math.round(done/total*100)+'%';
+  $('dlInfo').textContent='بيتحمّل '+s.plain+': '+ar(done)+' من '+ar(total)+' آية';
+ }
+ $('dlInfo').textContent='خلصت '+s.plain+(failed?(' — '+ar(failed)+' آية مانزلتش، جرّب تاني'):' — شغالة أوفلاين')+' ✅';
+ $('dlFill').style.width='0%';
+});
+$('dlClear').addEventListener('click',async ()=>{
+ if(await caches.delete(AUDIO_CACHE)) $('dlInfo').textContent='اتمسحت التلاوة المحمّلة.';
+ else $('dlInfo').textContent='مفيش تلاوة محمّلة.';
+ $('dlFill').style.width='0%';
 });
 
 /* ===== مزامنة ===== */
