@@ -58,6 +58,19 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 .t[c=iqlab]{color:#0aa0e0}
 j{color:#00796b;font-weight:400}
 
+.dl-list{max-height:42vh;overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid #e3ece1;border-radius:12px;margin:0 0 12px}
+.dl-list .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-bottom:1px solid #eef2ec;font:600 13px Cairo,sans-serif;cursor:pointer}
+.dl-list .row:last-child{border-bottom:0}
+.dl-list .row .nm{flex:1;min-width:0}
+.dl-list .row .st{font-size:11px;font-weight:700;color:#6b8073;white-space:nowrap}
+.dl-list .row.done{background:#f2f9f1}
+.dl-list .row.done .st{color:#2b7a3d}
+.dl-list .row.busy{background:#fff8e6}
+.dl-list .row.busy .st{color:#a97a00}
+body.dark .dl-list{border-color:#24402c}
+body.dark .dl-list .row{border-color:#1d3325;color:#dbe8df}
+body.dark .dl-list .row.done{background:#16281c}
+body.dark .dl-list .row.busy{background:#2a2413}
 .dl-bar{height:8px;border-radius:6px;background:#e4ece2;overflow:hidden;margin:0 0 12px}
 .dl-bar div{height:100%;width:0;background:#287451;transition:width .2s}
 body.dark .dl-bar{background:#1d3325}
@@ -256,6 +269,7 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
  <p id="dlInfo" style="font-size:12px;color:#6b8073;margin:4px 2px 10px;font-weight:700">بتتحمل مرة واحدة وتشتغل بعدها من غير نت.</p>
  <p id="dlSpace" style="font-size:11px;color:#8a9c90;margin:0 2px 8px"></p>
  <div class="dl-bar"><div id="dlFill"></div></div>
+ <div class="dl-list" id="dlList"></div>
  <div class="ayah-actions">
   <button type="button" class="pri" id="dlStart">⬇️ تحميل السورة</button>
   <button type="button" id="dlAll">📚 تحميل القرآن كله</button>
@@ -716,8 +730,8 @@ const AUDIO_CACHE='azkari-quran-audio';
 function fillDlSurahs(){
  $('dlSurah').innerHTML=Q.data.s.map((s,i)=>'<option value="'+(i+1)+'">'+ar(i+1)+' · '+s.plain+' ('+ar(s.count)+' آية)</option>').join('');
 }
-$('openDl').addEventListener('click',()=>{ fillDlSurahs(); openSheet('sheetDl'); });
-$('dlReciter').addEventListener('change',()=>{ if($('dlReciter').value) localStorage.setItem('azkari_reciter',$('dlReciter').value); });
+$('openDl').addEventListener('click',()=>{ fillDlSurahs(); openSheet('sheetDl'); renderDlList(); });
+$('dlReciter').addEventListener('change',()=>{ if($('dlReciter').value) localStorage.setItem('azkari_reciter',$('dlReciter').value); renderDlList(); });
 $('dlStart').addEventListener('click',async ()=>{
  if(dlBusy) return;
  const idx=+$('dlSurah').value-1, rec=$('dlReciter').value;
@@ -735,7 +749,8 @@ $('dlStart').addEventListener('click',async ()=>{
 });
 $('dlCancel').addEventListener('click',()=>{ dlCancel=true; });
 $('dlClear').addEventListener('click',async ()=>{
- if(await caches.delete(AUDIO_CACHE)) $('dlInfo').textContent='اتمسحت التلاوة المحمّلة.';
+ dlStatus={};
+ if(await caches.delete(AUDIO_CACHE)){ $('dlInfo').textContent='اتمسحت التلاوة المحمّلة.'; renderDlList(); }
  else $('dlInfo').textContent='مفيش تلاوة محمّلة.';
  $('dlFill').style.width='0%';
 });
@@ -754,6 +769,7 @@ function refreshSpace(){
 $('dlQuality').value=quality;
 $('dlQuality').addEventListener('change',e=>{
  quality=e.target.value; localStorage.setItem('azkari_q_quality',quality);
+ if(typeof renderDlList==='function') renderDlList();
 });
 $('openDl').addEventListener('click',()=>{ refreshSpace(); $('dlQuality').value=quality; },true);
 
@@ -798,10 +814,13 @@ $('dlAll').addEventListener('click',async ()=>{
   $('dlFill').style.width=Math.round(i/Q.data.s.length*100)+'%';
   $('dlInfo').textContent='القرآن كله: سورة '+ar(i+1)+' من ١١٤ — '+Q.data.s[i].plain;
   try{
+   dlStatus[i]='busy'; renderDlList();
    const r=await downloadSurahAt(i, rec);
    totalFailed+=r.failed;
-   if(r.failed===0 && r.done===r.total) surahsDone++;
-  }catch(e){ totalFailed++; }
+   if(r.failed===0 && r.done===r.total){ surahsDone++; dlStatus[i]='done'; }
+   else dlStatus[i]='part';
+   renderDlList();
+  }catch(e){ totalFailed++; dlStatus[i]='part'; renderDlList(); }
  }
  const finished=!dlCancel && surahsDone===Q.data.s.length;
  $('dlInfo').textContent=finished
