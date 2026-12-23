@@ -57,6 +57,29 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 .t[c=ghunnah]{color:#e06a00}
 .t[c=iqlab]{color:#0aa0e0}
 j{color:#00796b;font-weight:400}
+
+/* مشغل التلاوة */
+.ay.playing{background:#d8f0d0;box-shadow:0 0 0 2px #4caf50 inset;border-radius:4px}
+body.dark .ay.playing{background:#1f4a24;box-shadow:0 0 0 2px #4caf50 inset}
+.player{
+ position:fixed;left:8px;right:8px;bottom:56px;z-index:60;
+ display:flex;align-items:center;gap:6px;
+ background:#123b2bf2;color:#fff;border-radius:14px;padding:7px 9px;
+ box-shadow:0 4px 18px #0004;backdrop-filter:blur(6px);
+ font:700 12px Cairo,sans-serif;
+}
+.player[hidden]{display:none}
+.player button{border:0;border-radius:9px;background:#ffffff26;color:#fff;font-size:15px;padding:7px 9px;cursor:pointer;line-height:1}
+.player #pLabel{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player select{border:0;border-radius:9px;padding:6px;font:700 11px Cairo,sans-serif;background:#ffffff26;color:#fff;max-width:96px}
+.player select option{color:#123b2b;background:#fff}
+/* ملء الشاشة */
+body.fs .mq-bar,body.fs .mq-tools,body.fs .mq-foot{display:none}
+body.fs .mq-scroll{padding:0;max-width:none}
+body.fs .pg{border-radius:0;border-left:0;border-right:0;margin-bottom:0}
+body.fs #fsExit{display:flex}
+#fsExit{display:none;position:fixed;top:10px;left:10px;z-index:70;width:38px;height:38px;align-items:center;justify-content:center;border:0;border-radius:50%;background:#123b2bcc;color:#fff;font-size:17px;cursor:pointer}
+body.dark .player{background:#16281cf2}
 /* الشريط السفلي */
 .mq-foot{position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:8px;justify-content:center;padding:7px 12px calc(7px + env(safe-area-inset-bottom));background:#fffffff2;backdrop-filter:blur(6px);border-top:1px solid #dbe6da}
 .mq-foot .jump{display:flex;align-items:center;gap:5px;background:#123b2b;color:#fff;border-radius:11px;padding:6px 9px;font:700 13px Cairo,sans-serif}
@@ -134,6 +157,7 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
  <button id="openJuz" type="button">الأجزاء</button>
  <button id="openSearch" type="button">🔍 بحث</button>
  <button id="openMark" type="button">🔖 علامتي</button>
+ <button id="btnFs" type="button">⛶ ملء الشاشة</button>
 </div>
 
 <div class="mq-scroll" id="mqScroll"></div>
@@ -170,6 +194,8 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
   <button type="button" class="pri" id="btnMark">🔖 اجعلها علامتي</button>
   <button type="button" id="btnCopy">📋 نسخ الآية</button>
   <button type="button" id="btnCopyFull">📋 نسخ مع التفسير</button>
+  <button type="button" id="btnPlay">▶️ تشغيل الآية</button>
+  <button type="button" id="btnPlayFrom">⏵ تشغيل من هنا</button>
  </div>
 </div></div>
 
@@ -177,6 +203,23 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
  <h3>علامتي<button type="button" data-close="1">إغلاق</button></h3>
  <div id="markBody"></div>
 </div></div>
+
+
+<div class="player" id="player" hidden>
+ <button id="pPlay" type="button">▶</button>
+ <button id="pPrev" type="button">⏮</button>
+ <span id="pLabel">—</span>
+ <button id="pNext" type="button">⏭</button>
+ <select id="pReciter" aria-label="القارئ">
+  <option value="alafasy">العفاسي</option>
+  <option value="husary">الحصري</option>
+  <option value="basit">عبد الباسط</option>
+  <option value="minshawy">المنشاوي</option>
+  <option value="sudais">السديس</option>
+ </select>
+ <button id="pClose" type="button">✕</button>
+</div>
+<button id="fsExit" type="button" aria-label="خروج من ملء الشاشة">✕</button>
 
 <div class="toast" id="toast"></div>
 <script type="module">
@@ -447,6 +490,60 @@ $('markBody').addEventListener('click',e=>{
 $('prevPage').addEventListener('click',()=>goPage(Q.page-1));
 $('nextPage').addEventListener('click',()=>goPage(Q.page+1));
 $('pageInput').addEventListener('change',e=>{ const v=parseInt(e.target.value,10); if(v>=1&&v<=604) goPage(v); });
+
+
+/* ===== التلاوة الصوتية ===== */
+const RECITERS={alafasy:'Alafasy_128kbps',husary:'Husary_128kbps',basit:'Abdul_Basit_Murattal_192kbps',minshawy:'Minshawy_Murattal_128kbps',sudais:'Abdurrahmaan_As-Sudais_192kbps'};
+let reciter=localStorage.getItem('azkari_reciter')||'alafasy';
+if(!RECITERS[reciter]) reciter='alafasy';
+const audioEl=new Audio(); audioEl.preload='none';
+let playingG=null, continuous=false;
+function audioUrl(g){
+ const loc=locate(g);
+ const ss=String(loc.s+1).padStart(3,'0'), aa=String(loc.a).padStart(3,'0');
+ return 'https://everyayah.com/data/'+RECITERS[reciter]+'/'+ss+aa+'.mp3';
+}
+function clearPlaying(){ document.querySelectorAll('.ay.playing').forEach(el=>el.classList.remove('playing')); }
+function labelOf(g){ const loc=locate(g); return Q.data.s[loc.s].plain+' · '+ar(loc.a); }
+function showPlayer(){ $('player').hidden=false; $('pLabel').textContent=labelOf(playingG||1); $('pPlay').textContent=audioEl.paused?'▶':'⏸'; }
+async function playAyah(g,cont){
+ g=Math.max(1,Math.min(Q.total,g));
+ playingG=g; continuous=!!cont;
+ const page=Q.data.page[g-1];
+ const el=document.querySelector('.pg[data-p="'+page+'"]');
+ if(el && !el.dataset.done) await renderPageEl(el);
+ const target=document.getElementById('g'+g);
+ if(target) target.scrollIntoView({block:'center',behavior:'smooth'});
+ clearPlaying();
+ if(target) target.classList.add('playing');
+ audioEl.src=audioUrl(g);
+ audioEl.play().catch(()=>{});
+ showPlayer();
+}
+audioEl.addEventListener('ended',()=>{
+ if(continuous && playingG && playingG<Q.total) playAyah(playingG+1,true);
+ else { showPlayer(); }
+});
+audioEl.addEventListener('pause',()=>{ if(!$('player').hidden) $('pPlay').textContent='▶'; });
+audioEl.addEventListener('play',()=>{ $('pPlay').textContent='⏸'; });
+$('pPlay').addEventListener('click',()=>{
+ if(audioEl.paused){ if(!playingG) playAyah(1,false); else audioEl.play().catch(()=>{}); }
+ else audioEl.pause();
+});
+$('pPrev').addEventListener('click',()=>{ if(playingG) playAyah(playingG-1,continuous); });
+$('pNext').addEventListener('click',()=>{ if(playingG) playAyah(playingG+1,continuous); });
+$('pClose').addEventListener('click',()=>{ audioEl.pause(); audioEl.removeAttribute('src'); clearPlaying(); playingG=null; continuous=false; $('player').hidden=true; });
+$('pReciter').value=reciter;
+$('pReciter').addEventListener('change',e=>{
+ reciter=e.target.value; localStorage.setItem('azkari_reciter',reciter);
+ if(playingG){ const g=playingG; audioEl.pause(); playAyah(g,continuous); }
+});
+$('btnPlay').addEventListener('click',()=>{ if(curAyah){ closeSheets(); playAyah(curAyah,false); } });
+$('btnPlayFrom').addEventListener('click',()=>{ if(curAyah){ closeSheets(); playAyah(curAyah,true); } });
+
+/* ملء الشاشة */
+$('btnFs').addEventListener('click',()=>{ document.body.classList.add('fs'); window.scrollBy(0,-1); });
+$('fsExit').addEventListener('click',()=>{ document.body.classList.remove('fs'); });
 
 /* ===== مزامنة ===== */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
