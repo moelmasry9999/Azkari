@@ -1,4 +1,5 @@
-const CACHE_NAME = 'azkari-pwa-v18';
+const CACHE_NAME = 'azkari-pwa-v19';
+const MUSHAF_CACHE = 'azkari-mushaf-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -65,6 +66,24 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+
+  /* صفحات المصحف المصورة: كاش منفصل، تتحمل أول ما تتعرض */
+  if (url.hostname === 'raw.githubusercontent.com' && url.pathname.indexOf('mushaf-madani-cdn') !== -1) {
+    event.respondWith((async () => {
+      const cache = await caches.open(MUSHAF_CACHE);
+      const hit = await cache.match(request);
+      if (hit) return hit;
+      try {
+        const response = await fetch(request, { mode: 'cors' });
+        if (response && response.ok) cache.put(request, response.clone());
+        return response;
+      } catch (error) {
+        throw error;
+      }
+    })());
+    return;
+  }
+
   if (url.origin !== self.location.origin) return;
 
   /* الصوت: يتقرأ من الكاش بالمسار بس، عشان طلبات Range بتاعة <audio> */
