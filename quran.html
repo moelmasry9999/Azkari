@@ -24,7 +24,7 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 .mq-bar .mq-title b{display:block;font-size:16px;font-weight:700}
 .mq-bar .mq-title small{display:block;font-size:11px;color:#d8e9de;margin-top:2px}
 /* الأدوات */
-.mq-tools{position:sticky;top:54px;z-index:45;display:flex;gap:6px;overflow-x:auto;padding:7px 10px;background:#f7faf5;border-bottom:1px solid #dde7db;scrollbar-width:none}
+.mq-tools{position:sticky;top:54px;z-index:45;display:flex;flex-wrap:wrap;gap:6px;padding:7px 10px;background:#f7faf5;border-bottom:1px solid #dde7db}
 .mq-tools::-webkit-scrollbar{display:none}
 .mq-tools button{flex:0 0 auto;border:1px solid #cfe0d2;border-radius:20px;background:#fff;color:#264a36;font:600 13px Cairo,sans-serif;padding:8px 13px;cursor:pointer;white-space:nowrap}
 .mq-tools button:active{background:#e7f0e7}
@@ -58,6 +58,10 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 .t[c=iqlab]{color:#0aa0e0}
 j{color:#00796b;font-weight:400}
 
+.repeat-row{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:700 13px Cairo,sans-serif;color:#26402f}
+.repeat-row select{border:1px solid #cfe0d2;border-radius:10px;padding:8px 10px;font:700 13px Cairo,sans-serif;background:#f7fbf4;color:#20422f}
+body.dark .repeat-row{color:#dbe8df}
+body.dark .repeat-row select{background:#16281c;border-color:#24402c;color:#e6f0e8}
 /* مشغل التلاوة */
 .ay.playing{background:#d8f0d0;box-shadow:0 0 0 2px #4caf50 inset;border-radius:4px}
 body.dark .ay.playing{background:#1f4a24;box-shadow:0 0 0 2px #4caf50 inset}
@@ -190,6 +194,7 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
  <div class="ref" id="ayahRef"></div>
  <div class="atext" id="ayahText"></div>
  <div class="tafsir" id="ayahTafsir">جارٍ تحميل التفسير…</div>
+ <div class="repeat-row"><span>تكرار الآية</span><select id="repeatSel"><option value="1">×١</option><option value="2">×٢</option><option value="3">×٣</option><option value="5">×٥</option><option value="7">×٧</option><option value="10">×١٠</option></select></div>
  <div class="ayah-actions">
   <button type="button" class="pri" id="btnMark">🔖 اجعلها علامتي</button>
   <button type="button" id="btnCopy">📋 نسخ الآية</button>
@@ -212,6 +217,7 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
  <button id="pNext" type="button">⏭</button>
  <select id="pReciter" aria-label="القارئ">
   <option value="alafasy">العفاسي</option>
+  <option value="maher">ماهر المعيقلي</option>
   <option value="husary">الحصري</option>
   <option value="basit">عبد الباسط</option>
   <option value="minshawy">المنشاوي</option>
@@ -347,7 +353,8 @@ function goPage(n,smooth){
  if(!el) return;
  renderPageEl(el);
  [n-1,n+1].forEach(k=>{ const sib=document.querySelector('.pg[data-p="'+k+'"]'); if(sib) renderPageEl(sib); });
- const top=el.getBoundingClientRect().top+window.scrollY-100;
+ const bars=(document.querySelector('.mq-bar')?.offsetHeight||54)+(document.querySelector('.mq-tools')?.offsetHeight||46)+8;
+ const top=el.getBoundingClientRect().top+window.scrollY-bars;
  window.scrollTo({top:top,behavior:smooth===false?'auto':'smooth'});
  Q.page=n; onPageChange(n);
 }
@@ -493,22 +500,22 @@ $('pageInput').addEventListener('change',e=>{ const v=parseInt(e.target.value,10
 
 
 /* ===== التلاوة الصوتية ===== */
-const RECITERS={alafasy:'Alafasy_128kbps',husary:'Husary_128kbps',basit:'Abdul_Basit_Murattal_192kbps',minshawy:'Minshawy_Murattal_128kbps',sudais:'Abdurrahmaan_As-Sudais_192kbps'};
+const RECITERS={alafasy:'Alafasy_128kbps',maher:'MaherAlMuaiqly128kbps',husary:'Husary_128kbps',basit:'Abdul_Basit_Murattal_192kbps',minshawy:'Minshawy_Murattal_128kbps',sudais:'Abdurrahmaan_As-Sudais_192kbps'};
 let reciter=localStorage.getItem('azkari_reciter')||'alafasy';
 if(!RECITERS[reciter]) reciter='alafasy';
 const audioEl=new Audio(); audioEl.preload='none';
-let playingG=null, continuous=false;
+let playingG=null, continuous=false, repeatTimes=1, repeatLeft=1;
 function audioUrl(g){
  const loc=locate(g);
  const ss=String(loc.s+1).padStart(3,'0'), aa=String(loc.a).padStart(3,'0');
  return 'https://everyayah.com/data/'+RECITERS[reciter]+'/'+ss+aa+'.mp3';
 }
 function clearPlaying(){ document.querySelectorAll('.ay.playing').forEach(el=>el.classList.remove('playing')); }
-function labelOf(g){ const loc=locate(g); return Q.data.s[loc.s].plain+' · '+ar(loc.a); }
+function labelOf(g){ const loc=locate(g); return Q.data.s[loc.s].plain+' · '+ar(loc.a)+(repeatTimes>1?' ×'+ar(repeatTimes):''); }
 function showPlayer(){ $('player').hidden=false; $('pLabel').textContent=labelOf(playingG||1); $('pPlay').textContent=audioEl.paused?'▶':'⏸'; }
 async function playAyah(g,cont){
  g=Math.max(1,Math.min(Q.total,g));
- playingG=g; continuous=!!cont;
+ playingG=g; continuous=!!cont; repeatLeft=repeatTimes;
  const page=Q.data.page[g-1];
  const el=document.querySelector('.pg[data-p="'+page+'"]');
  if(el && !el.dataset.done) await renderPageEl(el);
@@ -521,8 +528,10 @@ async function playAyah(g,cont){
  showPlayer();
 }
 audioEl.addEventListener('ended',()=>{
- if(continuous && playingG && playingG<Q.total) playAyah(playingG+1,true);
- else { showPlayer(); }
+ if(repeatLeft>1){ repeatLeft--; audioEl.currentTime=0; audioEl.play().catch(()=>{}); return; }
+ repeatLeft=repeatTimes;
+ if(continuous && playingG && playingG<Q.total){ playAyah(playingG+1,true); return; }
+ showPlayer();
 });
 audioEl.addEventListener('pause',()=>{ if(!$('player').hidden) $('pPlay').textContent='▶'; });
 audioEl.addEventListener('play',()=>{ $('pPlay').textContent='⏸'; });
@@ -538,6 +547,16 @@ $('pReciter').addEventListener('change',e=>{
  reciter=e.target.value; localStorage.setItem('azkari_reciter',reciter);
  if(playingG){ const g=playingG; audioEl.pause(); playAyah(g,continuous); }
 });
+const repeatSel=$('repeatSel');
+if(repeatSel){
+ repeatSel.value=String(Number(localStorage.getItem('azkari_repeat')||1)||1);
+ repeatTimes=Number(repeatSel.value)||1;
+ repeatSel.addEventListener('change',e=>{
+  repeatTimes=Number(e.target.value)||1; repeatLeft=repeatTimes;
+  localStorage.setItem('azkari_repeat',String(repeatTimes));
+  if(playingG) showPlayer();
+ });
+}
 $('btnPlay').addEventListener('click',()=>{ if(curAyah){ closeSheets(); playAyah(curAyah,false); } });
 $('btnPlayFrom').addEventListener('click',()=>{ if(curAyah){ closeSheets(); playAyah(curAyah,true); } });
 
