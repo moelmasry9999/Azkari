@@ -259,6 +259,7 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
  <div class="ayah-actions">
   <button type="button" class="pri" id="dlStart">⬇️ تحميل السورة</button>
   <button type="button" id="dlAll">📚 تحميل القرآن كله</button>
+  <button type="button" id="dlCancel" style="display:none;background:#a83e3e;color:#fff">⏹ إيقاف</button>
   <button type="button" id="dlClear">🗑️ مسح المحمّل</button>
  </div>
 </div></div>
@@ -720,14 +721,19 @@ $('dlReciter').addEventListener('change',()=>{ if($('dlReciter').value) localSto
 $('dlStart').addEventListener('click',async ()=>{
  if(dlBusy) return;
  const idx=+$('dlSurah').value-1, rec=$('dlReciter').value;
- dlBusy=true; $('dlAll').disabled=true; $('dlStart').disabled=true;
+ dlBusy=true; dlCancel=false; dlStopReason='';
+ $('dlAll').disabled=true; $('dlStart').disabled=true; $('dlCancel').style.display='';
  $('dlInfo').textContent='بيتحمّل '+Q.data.s[idx].plain+'…';
- const failed=await downloadSurahAt(idx, rec, '');
- $('dlInfo').textContent='خلصت '+Q.data.s[idx].plain+(failed?(' — '+ar(failed)+' آية مانزلتش، جرّب تاني'):' — شغالة أوفلاين')+' ✅';
+ const r=await downloadSurahAt(idx, rec);
+ const complete=(r.failed===0 && r.done===r.total);
+ $('dlInfo').textContent=complete
+   ? ('خلصت '+Q.data.s[idx].plain+' — شغالة أوفلاين ✅')
+   : (Q.data.s[idx].plain+': نزل '+ar(r.done-r.failed)+' من '+ar(r.total)+(dlStopReason?(' — '+dlStopReason):' — فيه آيات مانزلتش')+' ❌');
  $('dlFill').style.width='0%';
- $('dlAll').disabled=false; $('dlStart').disabled=false;
+ $('dlAll').disabled=false; $('dlStart').disabled=false; $('dlCancel').style.display='none';
  dlBusy=false; refreshSpace();
 });
+$('dlCancel').addEventListener('click',()=>{ dlCancel=true; });
 $('dlClear').addEventListener('click',async ()=>{
  if(await caches.delete(AUDIO_CACHE)) $('dlInfo').textContent='اتمسحت التلاوة المحمّلة.';
  else $('dlInfo').textContent='مفيش تلاوة محمّلة.';
@@ -751,42 +757,59 @@ $('dlQuality').addEventListener('change',e=>{
 });
 $('openDl').addEventListener('click',()=>{ refreshSpace(); $('dlQuality').value=quality; },true);
 
-let dlBusy=false;
-async function downloadSurahAt(idx, rec, labelPrefix){
+let dlBusy=false, dlCancel=false, dlStopReason='';
+async function downloadSurahAt(idx, rec){
  const s=Q.data.s[idx], total=s.count;
  const base='https://everyayah.com/data/'+recFolder(rec)+'/';
  const ss=String(idx+1).padStart(3,'0');
  const cache=await caches.open(AUDIO_CACHE);
- let done=0, failed=0;
+ let done=0, failed=0, streak=0;
  for(let a=1;a<=total;a++){
+  if(dlCancel){ dlStopReason='اتوقف بطلبك'; break; }
   const url=base+ss+String(a).padStart(3,'0')+'.mp3';
   try{
    const hit=await cache.match(url);
-   if(!hit){ const r=await fetch(url,{mode:'cors'}); if(r && r.ok) await cache.put(url,r); else failed++; }
-  }catch(e){ failed++; }
+   if(!hit){
+    const r=await fetch(url,{mode:'cors'});
+    if(r && r.ok){ await cache.put(url,r); streak=0; }
+    else { failed++; streak++; }
+   } else { streak=0; }
+  }catch(e){
+   failed++; streak++;
+   if(e && (e.name==='QuotaExceededError' || String(e).indexOf('Quota')>-1)){ dlStopReason='المساحة خلصت'; dlCancel=true; break; }
+  }
   done++;
   if(done%3===0||done===total){
    $('dlFill').style.width=Math.round(done/total*100)+'%';
-   $('dlInfo').textContent=labelPrefix+s.plain+': '+ar(done)+' من '+ar(total)+' آية';
+   $('dlInfo').textContent=s.plain+': '+ar(done)+' من '+ar(total)+' آية';
   }
+  if(streak>=8){ dlStopReason='النت قطع'; dlCancel=true; break; }
  }
- return failed;
+ return {failed:failed, done:done, total:total};
 }
 $('dlAll').addEventListener('click',async ()=>{
  if(dlBusy) return;
  const rec=$('dlReciter').value;
- dlBusy=true;
- $('dlAll').disabled=true; $('dlStart').disabled=true;
- let totalFailed=0;
+ dlBusy=true; dlCancel=false; dlStopReason='';
+ $('dlAll').disabled=true; $('dlStart').disabled=true; $('dlCancel').style.display='';
+ let totalFailed=0, surahsDone=0;
  for(let i=0;i<Q.data.s.length;i++){
+  if(dlCancel) break;
   $('dlFill').style.width=Math.round(i/Q.data.s.length*100)+'%';
-  $('dlInfo').textContent='القرآن كله: سورة '+ar(i+1)+' من ١١٤';
-  try{ totalFailed+=await downloadSurahAt(i, rec, 'سورة '); }catch(e){ totalFailed+=1; }
+  $('dlInfo').textContent='القرآن كله: سورة '+ar(i+1)+' من ١١٤ — '+Q.data.s[i].plain;
+  try{
+   const r=await downloadSurahAt(i, rec);
+   totalFailed+=r.failed;
+   if(r.failed===0 && r.done===r.total) surahsDone++;
+  }catch(e){ totalFailed++; }
  }
- $('dlFill').style.width='100%';
- $('dlInfo').textContent='خلص القرآن كله'+(totalFailed?(' — '+ar(totalFailed)+' آية مانزلتش'):' ✅');
- setTimeout(()=>{$('dlFill').style.width='0%';},1500);
- $('dlAll').disabled=false; $('dlStart').disabled=false;
+ const finished=!dlCancel && surahsDone===Q.data.s.length;
+ $('dlInfo').textContent=finished
+  ? 'خلص القرآن كله ✅'
+  : ('اتوقف عند سورة '+ar(surahsDone+1)+(dlStopReason?(' — '+dlStopReason):'')+' — '+ar(surahsDone)+' سورة كاملة من ١١٤، وفيه '+ar(totalFailed)+' آية مانزلتش ❌');
+ $('dlFill').style.width=finished?'100%':'0%';
+ setTimeout(()=>{ if(finished) $('dlFill').style.width='0%'; },1500);
+ $('dlAll').disabled=false; $('dlStart').disabled=false; $('dlCancel').style.display='none';
  dlBusy=false; refreshSpace();
 });
 

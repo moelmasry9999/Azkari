@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>t</title></head><body><div id="out">start</div>
+<script>
+const log=m=>{document.getElementById('out').textContent+= ' | '+m;};
+const U='https://everyayah.com/data/Alafasy_64kbps/11200';
+const urls=['https://everyayah.com/data/Alafasy_64kbps/112001.mp3','https://everyayah.com/data/Alafasy_64kbps/112002.mp3'];
+(async()=>{
+ try{
+  const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+  await navigator.serviceWorker.ready;
+  if(!navigator.serviceWorker.controller){ log('no-controller'); }
+  const cache=await caches.open('azkari-quran-audio');
+  let n=0;
+  for(const u of urls){ try{ const r=await fetch(u,{mode:'cors'}); if(r.ok){ await cache.put(u,r); n++; } }catch(e){ log('cacheerr:'+e.name); } }
+  log('CACHED='+n);
+  // الآن جرّب القراءة (لو النت مقفول، لازم تجيب من الكاش)
+  let ok=0;
+  for(const u of urls){ try{ const r=await fetch(u,{mode:'cors'}); if(r.ok) ok++; }catch(e){ log('fetcherr:'+e.name); } }
+  log('FETCH_OK='+ok);
+  const keys=await caches.keys(); log('caches='+keys.join(','));
+ }catch(e){ log('ERR:'+e.name+':'+e.message); }
+})();
+</script></body></html>
