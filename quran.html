@@ -876,6 +876,57 @@ if('mediaSession' in navigator){
  }catch(e){}
 }
 
+
+/* ===== قائمة السور وحالة التحميل ===== */
+let dlStatus={};
+async function renderDlList(){
+ const box=$('dlList');
+ if(!box || !Q.data) return;
+ const rec=$('dlReciter').value;
+ const base='https://everyayah.com/data/'+recFolder(rec)+'/';
+ /* نرسم القايمة فورًا، وبعدين نحدّث حالة كل سورة من الكاش */
+ const rows=[];
+ for(let i=0;i<Q.data.s.length;i++){
+  const s=Q.data.s[i];
+  const st=dlStatus[i]||'';
+  rows.push('<div class="row '+(st==='done'?'done':(st==='busy'?'busy':''))+'" data-i="'+i+'">'+
+   '<span class="nm">'+ar(i+1)+' · '+s.plain+'</span>'+
+   '<span class="st">'+(st==='done'?'✅ محمّلة':(st==='busy'?'… جاري':(st==='part'?'◐ ناقصة':'⬇️ نزّلها')))+'</span></div>');
+ }
+ box.innerHTML=rows.join('');
+ let cache=null;
+ try{ cache=await caches.open(AUDIO_CACHE); }catch(e){ return; }
+ for(let i=0;i<Q.data.s.length;i++){
+  if(dlStatus[i]) continue;
+  const s=Q.data.s[i], ss=String(i+1).padStart(3,'0');
+  try{
+   const a=await cache.match(base+ss+'001.mp3');
+   const b=await cache.match(base+ss+String(s.count).padStart(3,'0')+'.mp3');
+   const st=(a&&b)?'done':(a?'part':'');
+   const row=box.querySelector('.row[data-i="'+i+'"]');
+   if(row && st){
+    row.classList.toggle('done', st==='done');
+    row.querySelector('.st').textContent = st==='done'?'✅ محمّلة':'◐ ناقصة';
+   }
+  }catch(e){}
+ }
+}
+$('dlList').addEventListener('click',async e=>{
+ const row=e.target.closest('.row'); if(!row||dlBusy) return;
+ const i=+row.dataset.i;
+ dlBusy=true; dlCancel=false; dlStopReason='';
+ $('dlAll').disabled=true; $('dlStart').disabled=true; $('dlCancel').style.display='';
+ dlStatus[i]='busy'; await renderDlList();
+ $('dlInfo').textContent='بيتحمّل '+Q.data.s[i].plain+'…';
+ const r=await downloadSurahAt(i, $('dlReciter').value);
+ const ok=(r.failed===0&&r.done===r.total);
+ dlStatus[i]=ok?'done':'part';
+ $('dlInfo').textContent=ok?('خلصت '+Q.data.s[i].plain+' ✅'):(Q.data.s[i].plain+': ناقصة'+(dlStopReason?(' — '+dlStopReason):''));
+ $('dlFill').style.width='0%';
+ $('dlAll').disabled=false; $('dlStart').disabled=false; $('dlCancel').style.display='none';
+ dlBusy=false; await renderDlList(); refreshSpace();
+});
+
 /* ===== مزامنة ===== */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
