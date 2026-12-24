@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:'QCF';src:url('https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p3.woff2') format('woff2')}
+body{background:#eef3ec;margin:0;padding:10px;font-family:Cairo,sans-serif}
+.pg{background:#fffdf5;border:2px solid #c9a227;max-width:390px;margin:0 auto;padding:10px}
+.pg-text{font-family:'QCF';font-size:20px;line-height:1.95;direction:rtl;text-align:center}
+.ln{display:flex;justify-content:space-between;white-space:nowrap;align-items:baseline}
+.ln span{display:inline-block}
+.hd{font-family:serif;font-size:15px;justify-content:center}
+</style>
+<div class="pg"><div class="pg-text" id="t"><div class="ln"><span>ﱁ</span><span>ﱂ</span><span>ﱃ</span><span>ﱄ</span><span>ﱅ</span><span>ﱆ</span><span>ﱇ</span><span>ﱈ</span><span>ﱉ</span></div><div class="ln"><span>ﱊ</span><span>ﱋﱌ</span><span>ﱍ</span><span>ﱎ</span><span>ﱏ</span><span>ﱐ</span><span>ﱑ</span><span>ﱒ</span><span>ﱓ</span></div><div class="ln"><span>ﱔ</span><span>ﱕ</span><span>ﱖ</span><span>ﱗ</span><span>ﱘ</span><span>ﱜ</span><span>ﱝ</span></div><div class="ln"><span>ﱞ</span><span>ﱟ</span><span>ﱠ</span><span>ﱡ</span><span>ﱢ</span><span>ﱣ</span><span>ﱤ</span><span>ﱥ</span><span>ﱦﱧ</span></div><div class="ln"><span>ﱨ</span><span>ﱩ</span><span>ﱪ</span><span>ﱫ</span><span>ﱬ</span><span>ﱭ</span><span>ﱮ</span><span>ﱯ</span></div><div class="ln"><span>ﱰ</span><span>ﱱﱲ</span><span>ﱳ</span><span>ﱴ</span><span>ﱵ</span><span>ﱶ</span><span>ﱷ</span><span>ﱸ</span></div><div class="ln"><span>ﱹ</span><span>ﱺ</span><span>ﱻ</span><span>ﱼ</span><span>ﱽ</span><span>ﱾ</span><span>ﲁ</span><span>ﲂ</span><span>ﲃ</span></div><div class="ln"><span>ﲄ</span><span>ﲅ</span><span>ﲆ</span><span>ﲇ</span><span>ﲈ</span><span>ﲉ</span><span>ﲊ</span><span>ﲋﲌ</span></div><div class="ln"><span>ﲍ</span><span>ﲎ</span><span>ﲏ</span><span>ﲐ</span><span>ﲑ</span><span>ﲒ</span><span>ﲓﲔ</span><span>ﲕ</span><span>ﲖ</span></div><div class="ln"><span>ﲗ</span><span>ﲘ</span><span>ﲙ</span><span>ﲚ</span><span>ﲛ</span><span>ﲜ</span><span>ﲝ</span><span>ﲞ</span><span>ﲟ</span><span>ﲠ</span></div><div class="ln"><span>ﲡ</span><span>ﲢ</span><span>ﲣ</span><span>ﲤ</span><span>ﲥ</span><span>ﲦ</span><span>ﲧ</span><span>ﲪ</span><span>ﲫ</span></div><div class="ln"><span>ﲬ</span><span>ﲭ</span><span>ﲮ</span><span>ﲯ</span><span>ﲰ</span><span>ﲱ</span><span>ﲲ</span><span>ﲳ</span><span>ﲴ</span><span>ﲵ</span></div><div class="ln"><span>ﲶ</span><span>ﲷ</span><span>ﲸ</span><span>ﲹﲺ</span><span>ﲻ</span><span>ﲼ</span><span>ﲽ</span><span>ﲾ</span></div><div class="ln"><span>ﲿ</span><span>ﳀ</span><span>ﳁﳂ</span><span>ﳃ</span><span>ﳄ</span><span>ﳅ</span><span>ﳆ</span></div><div class="ln"><span>ﳇ</span><span>ﳈ</span><span>ﳉ</span><span>ﳊ</span><span>ﳋ</span><span>ﳌ</span><span>ﳍﳎ</span></div></div></div>
+<script>
+(async()=>{
+ try{ await document.fonts.load('20px QCF'); }catch(e){}
+ await document.fonts.ready;
+ const t=document.getElementById('t'); const ls=[...t.querySelectorAll('.ln')];
+ const avail=t.clientWidth;
+ let size=26; t.style.fontSize=size+'px';
+ await new Promise(r=>requestAnimationFrame(r));
+ for(let k=0;k<6;k++){
+  let maxW=0;
+  for(const l of ls){ if(!l.children.length) continue; const w=l.scrollWidth; if(w>maxW) maxW=w; }
+  if(!maxW) break;
+  const ratio=avail/maxW;
+  if(Math.abs(ratio-1)<0.01) break;
+  size=size*Math.min(ratio,1.15);
+  t.style.fontSize=size+'px';
+  await new Promise(r=>requestAnimationFrame(r));
+ }
+ document.title='fit '+size.toFixed(1);
+})();
+</script>
