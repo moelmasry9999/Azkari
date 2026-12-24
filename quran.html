@@ -610,6 +610,7 @@ async function playOne(g){
  }catch(e){ audioEl.src=u; audioEl.dataset.offline=''; }
  audioEl.play().catch(()=>{});
  prefetchAyah(seq[seqI+1]); prefetchAyah(seq[seqI+2]);
+ keepAwake(); updateMediaSession(g);
  showPlayer();
  const page=Q.data.page[g-1];
  const el=document.querySelector('.pg[data-p="'+page+'"]');
@@ -638,15 +639,15 @@ audioEl.addEventListener('ended',()=>{
  if(rangeLeft>1){ rangeLeft--; seqI=0; playOne(seq[0]); return; }
  showPlayer();
 });
-audioEl.addEventListener('pause',()=>{ if(!$('player').hidden) $('pPlay').textContent='▶'; });
-audioEl.addEventListener('play',()=>{ $('pPlay').textContent='⏸'; });
+audioEl.addEventListener('pause',()=>{ if(!$('player').hidden) $('pPlay').textContent='▶'; releaseWake(); });
+audioEl.addEventListener('play',()=>{ $('pPlay').textContent='⏸'; keepAwake(); });
 $('pPlay').addEventListener('click',()=>{
  if(audioEl.paused){ if(!playingG) playAyah(1,false); else audioEl.play().catch(()=>{}); }
  else audioEl.pause();
 });
 $('pPrev').addEventListener('click',()=>{ if(!seq.length) return; seqI=Math.max(0,seqI-1); perLeft=perA; playOne(seq[seqI]); });
 $('pNext').addEventListener('click',()=>{ if(!seq.length) return; seqI=Math.min(seq.length-1,seqI+1); perLeft=perA; playOne(seq[seqI]); });
-$('pClose').addEventListener('click',()=>{ audioEl.pause(); audioEl.removeAttribute('src'); clearPlaying(); playingG=null; continuous=false; $('player').hidden=true; });
+$('pClose').addEventListener('click',()=>{ audioEl.pause(); audioEl.removeAttribute('src'); clearPlaying(); playingG=null; continuous=false; seq=[]; releaseWake(); $('player').hidden=true; });
 $('pReciter').value=reciter;
 $('pReciter').addEventListener('change',e=>{
  reciter=e.target.value; localStorage.setItem('azkari_reciter',reciter);
@@ -840,6 +841,40 @@ $('dlAll').addEventListener('click',async ()=>{
  $('dlAll').disabled=false; $('dlStart').disabled=false; $('dlCancel').style.display='none';
  dlBusy=false; refreshSpace();
 });
+
+
+/* ===== منع فصل الصوت لما الشاشة تقفل ===== */
+let wakeLock=null;
+async function keepAwake(){
+ try{ if('wakeLock' in navigator && !wakeLock){ wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>{ wakeLock=null; }); } }catch(e){ wakeLock=null; }
+}
+function releaseWake(){
+ try{ if(wakeLock){ wakeLock.release(); wakeLock=null; } }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible' && playingG && !audioEl.paused) keepAwake();
+});
+function updateMediaSession(g){
+ if(!('mediaSession' in navigator)) return;
+ try{
+  const loc=locate(g), s=Q.data.s[loc.s];
+  navigator.mediaSession.metadata=new MediaMetadata({
+   title:s.plain+' — آية '+loc.a,
+   artist:'المصحف · أذكاري',
+   album:'القرآن الكريم'
+  });
+  navigator.mediaSession.playbackState='playing';
+ }catch(e){}
+}
+if('mediaSession' in navigator){
+ try{
+  navigator.mediaSession.setActionHandler('play',()=>{ audioEl.play().catch(()=>{}); keepAwake(); });
+  navigator.mediaSession.setActionHandler('pause',()=>{ audioEl.pause(); });
+  navigator.mediaSession.setActionHandler('previoustrack',()=>{ if(seq.length){ seqI=Math.max(0,seqI-1); perLeft=perA; playOne(seq[seqI]); } });
+  navigator.mediaSession.setActionHandler('nexttrack',()=>{ if(seq.length){ seqI=Math.min(seq.length-1,seqI+1); perLeft=perA; playOne(seq[seqI]); } });
+  navigator.mediaSession.setActionHandler('stop',()=>{ audioEl.pause(); releaseWake(); });
+ }catch(e){}
+}
 
 /* ===== مزامنة ===== */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
