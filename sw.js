@@ -1,10 +1,9 @@
-const CACHE_NAME = 'azkari-pwa-v53';
+const CACHE_NAME = 'azkari-pwa-v54';
 const CORE_ASSETS = [
   './',
   './index.html',
   './quran.html',
   './quran.json',
-  './code_v2.json',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
@@ -87,21 +86,6 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
 
 
-
-  /* خطوط صفحات المصحف المدني: كاش أول مرة وبعدها أوفلاين */
-  if (url.hostname === 'verses.quran.foundation' && url.pathname.indexOf('/fonts/') !== -1) {
-    event.respondWith((async () => {
-      const cache = await caches.open('azkari-qcf-fonts');
-      const hit = await cache.match(request);
-      if (hit) return hit;
-      try {
-        const res = await fetch(request);
-        if (res && res.ok) cache.put(request, res.clone());
-        return res;
-      } catch (e) { return hit || Response.error(); }
-    })());
-    return;
-  }
 
   /* تلاوة القرآن: تتقرأ من الكاش لو اتحملت، وإلا من النت */
   if (url.hostname === 'everyayah.com') {
