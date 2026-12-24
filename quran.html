@@ -31,24 +31,28 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 /* صفحة المصحف */
 .mq-scroll{max-width:760px;margin:0 auto;padding:10px 8px 0}
 .pg{
- position:relative;background:#fffef9;border:2px solid var(--gold);border-radius:7px;
- margin:0 0 12px;padding:0;box-shadow:0 2px 12px #1c3d2b1a;
+ position:relative;background:#fffdf5;border:2px solid var(--gold);border-radius:8px;
+ margin:0 0 14px;padding:0;
+ box-shadow:0 0 0 3px #fffdf5,0 0 0 4.5px #c9a227,0 2px 12px #1c3d2b1a;
 }
 .pg-inner{padding:0}
 .pg-band{display:flex;justify-content:space-between;align-items:center;gap:8px;background:linear-gradient(135deg,#123b2b,#2d6f4c);color:#f7e9b6;font-size:11px;font-weight:700;padding:5px 11px;border-radius:5px 5px 0 0}
 .pg-body{padding:12px 14px 8px}
-.surah-head{margin:0 0 9px;padding:6px 9px;text-align:center;background:linear-gradient(90deg,#eef6ea,#f7fbf4,#eef6ea);border:1px solid var(--gold);border-radius:5px;font-family:"Amiri Quran",serif;font-size:19px;color:#123b2b}
+.surah-head{margin:0;padding:5px 9px;text-align:center;background:linear-gradient(90deg,#f3eccd,#fbf6e3,#f3eccd);border:1px solid var(--gold);border-radius:4px;font-family:"Amiri Quran",serif;font-size:19px;color:#123b2b;box-shadow:inset 0 0 0 2px #fffdf5,inset 0 0 0 3px #d9c37a}
 .basmala{text-align:center;font-family:"Amiri Quran",serif;font-size:calc(var(--mushaf-size)*.82);color:#123b2b;margin:2px 0 8px}
 .pg-text{font-family:"Amiri Quran",serif;font-size:var(--mushaf-size);color:#17301f;display:flex;flex-direction:column;gap:0}
-.ln{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;height:calc(var(--mushaf-size) * 1.95);line-height:1.35}
+.ln{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;height:calc(var(--mushaf-size) * 2.1);line-height:1.35}
 .ln>span{flex:0 0 auto;white-space:nowrap}
 .ln-head,.ln-bas{justify-content:center}
-.ln .surah-head{margin:0;padding:2px 9px;width:100%;font-size:calc(var(--mushaf-size)*.72);background:linear-gradient(90deg,#eef6ea,#f7fbf4,#eef6ea)}
+.ln .surah-head{margin:0;padding:3px 9px;width:100%;font-size:calc(var(--mushaf-size)*.7);background:linear-gradient(90deg,#f3eccd,#fbf6e3,#f3eccd);border-radius:3px}
+.ln .surah-head::before{content:'❁  '}
+.ln .surah-head::after{content:'  ❁'}
 .ln .basmala{margin:0;font-size:calc(var(--mushaf-size)*.78)}
-body.dark .ln-head .surah-head{background:linear-gradient(90deg,#172c1e,#1d3a28,#172c1e)}
+body.dark .ln-head .surah-head{background:linear-gradient(90deg,#1d3a28,#254a33,#1d3a28);color:#f2d88c}
 .ay{cursor:pointer;border-radius:4px;transition:background .12s}
 .ay:active{background:#f0e6c166}
-.num{font-family:"Amiri Quran",serif;color:#8a6f1e;font-size:.95em;margin:0 .1em;line-height:1;vertical-align:middle;display:inline-block}
+.num{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:1.15em;height:1.15em;padding:0 .1em;margin:0 .16em;border-radius:50%;border:1px solid #c9a227;background:radial-gradient(circle at 50% 40%,#fffdf3 55%,#f4e7bd 100%);box-shadow:inset 0 0 0 1px #fffdf3,inset 0 0 0 2px #e6d59b;font-family:"Amiri Quran",serif;color:#8a6f1e;line-height:1;vertical-align:middle}
+.num i{font-style:normal;font-size:.56em;line-height:1;display:block}
 .pg-foot{display:flex;justify-content:space-between;align-items:center;padding:4px 11px 6px;font-size:11px;color:#6b8073;font-weight:700;border-top:1px solid #eee3c0}
 /* ألوان التجويد */
 .t[c=ham_wasl],.t[c=slnt],.t[c=laam_shamsiyah]{color:#8a8a8a}
@@ -154,7 +158,7 @@ body.dark .pg{background:#13251a;border-color:#8a6f1e;box-shadow:none}
 body.dark .pg-text{color:#e6f0e8}
 body.dark .surah-head{background:linear-gradient(90deg,#172c1e,#1d3a28,#172c1e);color:#f2d88c;border-color:#8a6f1e}
 body.dark .basmala{color:#f2d88c}
-body.dark .num{color:#f2d88c}
+body.dark .num{color:#f2d88c;background:radial-gradient(circle at 50% 40%,#1d3a28 55%,#12271a 100%);border-color:#8a6f1e}
 body.dark .pg-foot{color:#9db3a5;border-color:#2a3a1f}
 body.dark .t[c=ham_wasl],body.dark .t[c=slnt],body.dark .t[c=laam_shamsiyah]{color:#9a9a9a}
 body.dark .t[c=madda_normal]{color:#7d9dff}
@@ -394,6 +398,15 @@ function fitPage(el){
   if(!over()) break;
   size*=0.96; if(size<7) break; box.style.fontSize=size+'px';
  }
+ /* السطور اللي فيها كلام قليل: تتوسّط بدل ما تتشد بمسافات كبيرة */
+ lines.forEach(l=>{
+  if(!l.children.length) return;
+  let sum=0; for(const c of l.children) sum+=c.getBoundingClientRect().width;
+  const avail=l.getBoundingClientRect().width;
+  if(!avail) return;
+  if(sum<avail*0.78){ l.style.justifyContent='center'; l.style.gap='0.35em'; }
+  else { l.style.justifyContent='space-between'; l.style.gap='0'; }
+ });
 }
 async function renderPageEl(el){
  if(el.dataset.done) return;
@@ -433,7 +446,7 @@ async function renderPageEl(el){
    const w=(arr&&arr[wi])?arr[wi]:esc(t[1]);
    const isLast=(lastIdx[g]===cur); cur++;
    const loc=locate(g);
-   inner+='<span class="ay" data-g="'+g+'"'+(wi===0?' id="g'+g+'"':'')+'>'+decorate(w)+(isLast?'<span class="num">۝'+ar(loc.a)+'</span>':'')+'</span>';
+   inner+='<span class="ay" data-g="'+g+'"'+(wi===0?' id="g'+g+'"':'')+'>'+decorate(w)+(isLast?'<span class="num"><i>'+ar(loc.a)+'</i></span>':'')+'</span>';
   }
   html+='<div class="ln">'+inner+'</div>';
  }
