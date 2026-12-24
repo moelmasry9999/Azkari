@@ -977,11 +977,24 @@ let pendingSeek=null;
 audioEl.addEventListener('loadedmetadata',()=>{
  if(pendingSeek!=null){ try{ audioEl.currentTime=pendingSeek; }catch(e){} pendingSeek=null; }
 });
+let preBuf=[];
+function prefetchAyahs(s2,a2){
+ try{
+  for(let k=1;k<=3;k++){
+   let ss=s2, aa=a2+k;
+   if(aa>Q.data.s[ss-1].count){ ss=ss+1; aa=1; if(ss>114) break; }
+   const au=new Audio(); au.preload='auto'; au.src=ayahUrl(ss,aa);
+   preBuf.push(au); if(preBuf.length>6) preBuf.shift();
+  }
+ }catch(e){}
+}
 function seekAyahNum(a){
  if(REC[reciter].ayah){
   if(!curSurah) return;
   audioEl.dataset.offline='';
   audioEl.src=ayahUrl(curSurah,a);
+  audioEl.preload='auto';
+  prefetchAyahs(curSurah,a);
   return;
  }
  if(!timings) return;
@@ -1003,7 +1016,11 @@ function markPlaying(g){
  const el=document.querySelector('.pg[data-p="'+page+'"]');
  const doMark=()=>{
   const t=document.getElementById('g'+g);
-  if(t) t.scrollIntoView({block:'center',behavior:'smooth'});
+  if(t){
+   const r=t.getBoundingClientRect();
+   const h=window.innerHeight||800;
+   if(r.top<90 || r.bottom>h-120) t.scrollIntoView({block:'center',behavior:'smooth'});
+  }
   clearPlaying();
   const segs=document.querySelectorAll('.ay[data-g="'+g+'"]');
   segs.forEach(s=>s.classList.add('playing'));
