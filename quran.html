@@ -666,24 +666,28 @@ async function playOne(g){ await playRange(g,g,repeatTimes,1); }
 async function playFrom(g){ await playRange(g, Q.starts[locate(g).s]+Q.data.s[locate(g).s].count-1, repeatTimes,1); }
 
 audioEl.addEventListener('timeupdate',()=>{
- if(!timings||!rangeStart) return;
+ if(!timings||!rangeStart||!playingG) return;
  const t=audioEl.currentTime*1000;
+ const loc=locate(playingG);
+ const curEnd=timings[loc.a-1]?timings[loc.a-1][1]:0;
+ /* الأول نشوف هل خلصنا الآية اللي إحنا فيها (قبل ما نحدّث المؤشر) */
+ if(curEnd && t>=curEnd-40){
+  if(perLeft>1){ perLeft--; seekAyahNum(loc.a); return; }
+  perLeft=perA;
+  if(playingG>=rangeEnd){
+   if(rangeLeft>1){ rangeLeft--; seekGlobal(rangeStart); return; }
+   audioEl.pause(); toast('خلص اللوح'); return;
+  }
+  const next=playingG+1;
+  playingG=next; markPlaying(next); updateMediaSession(next); showPlayer();
+  return;
+ }
+ /* تلوين الآية الحالية */
  let idx=-1;
  for(let i=0;i<timings.length;i++){ if(t>=timings[i][0] && t<timings[i][1]){ idx=i; break; } }
  if(idx>=0){
   const g=Q.starts[curSurah-1]+idx;
   if(g!==playingG){ playingG=g; markPlaying(g); updateMediaSession(g); showPlayer(); }
- }
- const loc=locate(playingG);
- const curEnd=timings[loc.a-1]?timings[loc.a-1][1]:0;
- if(curEnd && t>=curEnd-60){
-  if(perLeft>1){ perLeft--; seekAyahNum(loc.a); return; }
-  perLeft=perA;
-  if(playingG>=rangeEnd){
-   if(rangeLeft>1){ rangeLeft--; seekGlobal(rangeStart); return; }
-   audioEl.pause();
-   toast('خلص اللوح');
-  }
  }
 });
 audioEl.addEventListener('ended',()=>{
