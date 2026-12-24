@@ -87,6 +87,10 @@ body.dark .word-row select,body.dark .word-row input{background:#16281c;border-c
 .repeat-row select{border:1px solid #cfe0d2;border-radius:10px;padding:8px 10px;font:700 13px Cairo,sans-serif;background:#f7fbf4;color:#20422f}
 body.dark .repeat-row{color:#dbe8df}
 body.dark .repeat-row select{background:#16281c;border-color:#24402c;color:#e6f0e8}
+body.thick .pg-text{font-weight:700;-webkit-text-stroke:.35px currentColor;letter-spacing:.01em}
+body.thick .basmala,body.thick .surah-head{font-weight:700}
+body.thick{--mushaf-size:29px}
+@media(max-width:420px){body.thick{--mushaf-size:26px}}
 /* مشغل التلاوة */
 .ay.playing{background:#d8f0d0;box-shadow:0 0 0 2px #4caf50 inset;border-radius:4px}
 body.dark .ay.playing{background:#1f4a24;box-shadow:0 0 0 2px #4caf50 inset}
@@ -187,6 +191,7 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
  <button id="openSearch" type="button">🔍 بحث</button>
  <button id="openMark" type="button">🔖 علامتي</button>
  <button id="btnFs" type="button">⛶ ملء الشاشة</button>
+ <button id="btnFont" type="button">✒️ الخط</button>
  <button id="openWord" type="button">📋 لوحي</button>
  <button id="openDl" type="button">⬇️ تحميل التلاوة</button>
 </div>
@@ -943,6 +948,20 @@ $('btnTo').addEventListener('click',()=>{
  w.s1=loc.s+1; w.a2=loc.a; if(!w.a1||w.a1>loc.a) w.a1=loc.a;
  localStorage.setItem(LS_WORD,JSON.stringify(w));
  applyWord(w); closeSheets(); openSheet('sheetWord');
+});
+
+
+/* شكل الخط */
+function applyFontStyle(){
+ const on=localStorage.getItem('azkari_font_thick')==='1';
+ document.body.classList.toggle('thick',on);
+ const b=$('btnFont'); if(b) b.textContent=on?'✒️ خط عريض':'✒️ الخط';
+}
+$('btnFont').addEventListener('click',()=>{
+ const on=!document.body.classList.contains('thick');
+ localStorage.setItem('azkari_font_thick',on?'1':'0');
+ applyFontStyle();
+ toast(on?'الخط العريض':'الخط العادي');
 });
 
 /* ===== مزامنة ===== */
