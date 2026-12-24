@@ -298,6 +298,7 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
 <div class="toast" id="toast"></div>
 <script type="module">
 const Q={data:null,starts:[],total:0,pageFirst:{},pageLast:{},page:1,juzStart:{},loadedJuz:{},ready:false};
+let BASMALA='';
 const LS_POS='azkari_mushaf_pos',LS_MARK='azkari_mushaf_mark',LS_NIGHT='azkari_night';
 const $=id=>document.getElementById(id);
 const AR='٠١٢٣٤٥٦٧٨٩';
@@ -369,7 +370,7 @@ async function renderPageEl(el){
   surahsOnPage.add(loc.s);
   if(g===Q.starts[loc.s]){
    inner+='<div class="surah-head">سورة '+s.plain+'</div>';
-   if(loc.s!==0 && loc.s!==8) inner+='<div class="basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>';
+   if(loc.s!==0 && loc.s!==8) inner+='<div class="basmala">'+BASMALA+'</div>';
   }
   const txt=ayahHtml(g)||s.a[loc.a-1];
   inner+='<span class="ay" data-g="'+g+'" id="g'+g+'">'+decorate(txt)+'<span class="num">'+ar(loc.a)+'</span></span> ';
@@ -439,6 +440,7 @@ async function boot(){
  Q.total=g-1;
  for(let i=1;i<=Q.total;i++){ const p=Q.data.page[i-1]; if(!Q.pageFirst[p]) Q.pageFirst[p]=i; Q.pageLast[p]=i; }
  for(let i=1;i<=Q.total;i++){ const j=Q.data.juz[i-1]; if(!Q.juzStart[j]) Q.juzStart[j]=i; }
+ BASMALA=Q.data.s[0].a[0];
  buildShell(); Q.ready=true;
  buildSurahList(); buildJuzList();
  startLazy(); watchScroll();
@@ -521,7 +523,8 @@ async function openAyah(g){
  curAyah=g;
  const loc=locate(g), s=Q.data.s[loc.s];
  $('ayahRef').textContent='سورة '+s.plain+' · آية '+ar(loc.a)+' · الجزء '+ar(Q.data.juz[g-1])+' · صفحة '+ar(Q.data.page[g-1]);
- $('ayahText').textContent=s.a[loc.a-1];
+ const raw=(Q.loadedJuz[Q.data.juz[g-1]]||[])[g-Q.juzStart[Q.data.juz[g-1]]];
+ $('ayahText').textContent=raw?raw.replace(/<[^>]+>/g,''):s.a[loc.a-1];
  $('ayahTafsir').textContent='جارٍ تحميل التفسير…';
  openSheet('sheetAyah');
  try{ const t=await loadTafsir(); $('ayahTafsir').textContent=t.t[loc.s][loc.a-1]||'مفيش تفسير متاح للآية دي.'; }
