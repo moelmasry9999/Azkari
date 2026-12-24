@@ -877,6 +877,66 @@ $('dlClear').addEventListener('click',async ()=>{
  renderDlList(); refreshSpace();
 });
 
+
+/* ===== لوحي ===== */
+const LS_WORD='azkari_word';
+function fillSurahSelects(){
+ $('wSurah1').innerHTML=Q.data.s.map((s,i)=>'<option value="'+(i+1)+'">'+ar(i+1)+' · '+s.plain+' ('+ar(s.count)+')</option>').join('');
+}
+function syncMax(){
+ const i=+$('wSurah1').value-1, n=Q.data.s[i].count;
+ $('wAyah1').max=n; $('wAyah2').max=n;
+ if(+$('wAyah1').value>n) $('wAyah1').value=n;
+ if(+$('wAyah2').value>n) $('wAyah2').value=n;
+}
+const wordG=(surah,ayah)=>Q.starts[surah-1]+(ayah-1);
+function wordRange(){
+ syncMax();
+ const s1=+$('wSurah1').value;
+ const a1=Math.max(1,+$('wAyah1').value||1), a2=Math.max(1,+$('wAyah2').value||1);
+ if(a2<a1){ $('wInfo').textContent='«إلى آية» لازم تكون بعد «من آية».'; return null; }
+ $('wInfo').textContent=Q.data.s[s1-1].plain+' · من آية '+ar(a1)+' إلى '+ar(a2)+' · '+ar(a2-a1+1)+' آية';
+ return {g1:wordG(s1,a1),g2:wordG(s1,a2),s1:s1,a1:a1,a2:a2};
+}
+function loadWord(){ try{ return JSON.parse(localStorage.getItem(LS_WORD)||'null'); }catch(e){ return null; } }
+function applyWord(w){
+ if(!w) return;
+ $('wSurah1').value=w.s1||1; $('wAyah1').value=w.a1||1; $('wAyah2').value=w.a2||1;
+ $('wPer').value=String(w.per||1); $('wTimes').value=String(w.times||1);
+ syncMax(); wordRange();
+}
+$('openWord').addEventListener('click',()=>{ fillSurahSelects(); applyWord(loadWord()); openSheet('sheetWord'); });
+['wSurah1','wAyah1','wAyah2'].forEach(id=>$(id).addEventListener('change',wordRange));
+$('wPlay').addEventListener('click',()=>{
+ const r=wordRange(); if(!r) return;
+ const per=Number($('wPer').value)||1, times=Number($('wTimes').value)||1;
+ localStorage.setItem(LS_WORD,JSON.stringify({s1:r.s1,a1:r.a1,a2:r.a2,per:per,times:times}));
+ closeSheets();
+ playRange(r.g1,r.g2,per,times);
+ toast('تشغيل اللوح: '+ar(r.g2-r.g1+1)+' آية');
+});
+$('wSave').addEventListener('click',()=>{
+ const r=wordRange(); if(!r) return;
+ localStorage.setItem(LS_WORD,JSON.stringify({s1:r.s1,a1:r.a1,a2:r.a2,per:Number($('wPer').value)||1,times:Number($('wTimes').value)||1}));
+ toast('اتحفظ اللوح');
+});
+$('btnFrom').addEventListener('click',()=>{
+ if(!curAyah) return;
+ const loc=locate(curAyah); fillSurahSelects();
+ const w=loadWord()||{a2:loc.a,per:1,times:1};
+ w.s1=loc.s+1; w.a1=loc.a; if(!w.a2||w.a2<loc.a) w.a2=loc.a;
+ localStorage.setItem(LS_WORD,JSON.stringify(w));
+ applyWord(w); closeSheets(); openSheet('sheetWord');
+});
+$('btnTo').addEventListener('click',()=>{
+ if(!curAyah) return;
+ const loc=locate(curAyah); fillSurahSelects();
+ const w=loadWord()||{s1:loc.s+1,a1:loc.a,per:1,times:1};
+ w.s1=loc.s+1; w.a2=loc.a; if(!w.a1||w.a1>loc.a) w.a1=loc.a;
+ localStorage.setItem(LS_WORD,JSON.stringify(w));
+ applyWord(w); closeSheets(); openSheet('sheetWord');
+});
+
 /* ===== مزامنة ===== */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
