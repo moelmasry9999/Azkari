@@ -592,13 +592,22 @@ function audioUrl(g){
  return 'https://everyayah.com/data/'+recFolder(reciter)+'/'+ss+aa+'.mp3';
 }
 function clearPlaying(){ document.querySelectorAll('.ay.playing').forEach(el=>el.classList.remove('playing')); }
-function labelOf(g){ const loc=locate(g); return Q.data.s[loc.s].plain+' · '+ar(loc.a)+(perA>1?' ×'+ar(perA):'')+(seq.length>1?' · '+ar(seqI+1)+'/'+ar(seq.length):''); }
+function labelOf(g){ const loc=locate(g); return (audioEl.dataset.offline==='1'?'⬇️ ':'')+Q.data.s[loc.s].plain+' · '+ar(loc.a)+(perA>1?' ×'+ar(perA):'')+(seq.length>1?' · '+ar(seqI+1)+'/'+ar(seq.length):''); }
 function showPlayer(){ $('player').hidden=false; $('pLabel').textContent=labelOf(playingG||1); $('pPlay').textContent=audioEl.paused?'▶':'⏸'; }
 async function playOne(g){
  g=Math.max(1,Math.min(Q.total,g));
  playingG=g;
- /* الصوت يبدأ الأول قبل أي حاجة، عشان مفيش سكتة بين الآيات */
- audioEl.src=audioUrl(g);
+ /* لو الآية متحمّلة أوفلاين نشغّلها من الكاش مباشرة (تشتغل من غير نت) */
+ const u=audioUrl(g);
+ try{
+  const cache=await caches.open(AUDIO_CACHE);
+  const hit=await cache.match(u);
+  if(hit){
+   const blob=await hit.blob();
+   if(blob && blob.size>1000){ audioEl.src=URL.createObjectURL(blob); audioEl.dataset.offline='1'; }
+   else { audioEl.src=u; audioEl.dataset.offline=''; }
+  } else { audioEl.src=u; audioEl.dataset.offline=''; }
+ }catch(e){ audioEl.src=u; audioEl.dataset.offline=''; }
  audioEl.play().catch(()=>{});
  prefetchAyah(seq[seqI+1]); prefetchAyah(seq[seqI+2]);
  showPlayer();
