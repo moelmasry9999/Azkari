@@ -41,14 +41,14 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 }
 .pg-inner{padding:0}
 /* صفحة المصحف بنسبة الورقة الحقيقية (٢ : ٣) وتدخل الشاشة كلها زي ما بتفتح المصحف */
-.pg{aspect-ratio:2 / 3;max-width:min(100%,calc((100vh - 130px) * 0.6667));margin-left:auto;margin-right:auto;display:flex;flex-direction:column}
-@supports (height:100dvh){.pg{max-width:min(100%,calc((100dvh - 130px) * 0.6667))}}
+.pg{aspect-ratio:2 / 3;max-width:min(100%,calc((100vh - 112px) * 0.6667));margin-left:auto;margin-right:auto;display:flex;flex-direction:column}
+@supports (height:100dvh){.pg{max-width:min(100%,calc((100dvh - 112px) * 0.6667))}}
 .pg-inner{flex:1;min-height:0;display:flex;flex-direction:column}
 .pg-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start}
 .pg-text{width:100%}
 body.hmode .pg{aspect-ratio:auto;max-width:none;display:block}
 .pg-band{display:flex;justify-content:space-between;align-items:center;gap:8px;background:linear-gradient(135deg,#123b2b,#2d6f4c);color:#f7e9b6;font-size:11px;font-weight:700;padding:5px 11px;border-radius:5px 5px 0 0}
-.pg-body{padding:10px 6px 6px}
+.pg-body{padding:8px 4px 4px}
 .surah-head{margin:0;padding:5px 9px;text-align:center;background:linear-gradient(90deg,#f3eccd,#fbf6e3,#f3eccd);border:1px solid var(--gold);border-radius:4px;font-family:"Amiri Quran",serif;font-size:19px;color:#123b2b;box-shadow:inset 0 0 0 2px #fffdf5,inset 0 0 0 3px #d9c37a}
 .basmala{text-align:center;font-family:"Amiri Quran",serif;font-size:calc(var(--mushaf-size)*.82);color:#123b2b;margin:2px 0 8px}
 .pg-text{font-family:"Amiri Quran",serif;font-size:var(--mushaf-size);color:#17301f;display:flex;flex-direction:column;gap:0}
@@ -206,7 +206,7 @@ body.dark .atext{background:#16281c;color:#f2d88c}
 body.dark .tafsir{background:#1a2d1f;border-color:#3d5a2a;color:#d6e5d9}
 body.dark .ayah-actions button{background:#1c3324;color:#cfe0d5}
 body.dark .ayah-actions button.pri{background:#287451;color:#fff}
-@media(max-width:420px){:root{--mushaf-size:19px}.pg-body{padding:10px 11px 6px}}
+@media(max-width:420px){:root{--mushaf-size:19px}.pg-body{padding:8px 5px 4px}}
 </style>
 </head>
 <body>
@@ -412,39 +412,34 @@ function fitQcf(el,box){
  const lines=[...box.querySelectorAll('.ln')];
  const filled=lines.filter(l=>l.children.length);
  if(!filled.length) return;
- const band=el.querySelector('.pg-band'), foot=el.querySelector('.pg-foot');
- const availH=el.clientHeight-(band?band.getBoundingClientRect().height:0)-(foot?foot.getBoundingClientRect().height:0)-14;
+ const body=el.querySelector('.pg-body'), foot=el.querySelector('.pg-foot');
+ const bs=body?getComputedStyle(body):null;
+ const availH=body?(body.clientHeight-parseFloat(bs.paddingTop)-parseFloat(bs.paddingBottom)):(el.clientHeight-40);
  const availW=box.clientWidth||300;
- const LH=1.32; /* نسبة ارتفاع السطر للخط في الطبعة */
- /* الخط بحجم ١٥ سطر دايمًا (زي الطبعة)، والسطور القليلة تتوزّع على طول الصفحة */
- const slots=15;
- let size=availH>60? availH/(slots*LH) : availW/13.6;
- box.style.fontSize=size+'px';
- const spreadH=()=>{ const h=availH>60? Math.min(availH/filled.length, size*3.4) : size*LH; filled.forEach(l=>{ l.style.height=h+'px'; }); };
- const applyH=spreadH;
  const pageNo=+(el.dataset.p||0);
- const fatiha=(pageNo===1); /* صفحة الفاتحة في الطبعة كل آية في سطر متوسّط، مش مشدودة */
- const hideEmpty=()=>lines.forEach(l=>{ if(!l.children.length){ l.style.display='none'; return; }
+ const fatiha=(pageNo===1);
+ lines.forEach(l=>{ if(!l.children.length){ l.style.display='none'; return; }
   l.style.display='';
-  if(fatiha||l.children.length<=2){ l.style.justifyContent='center'; l.style.gap='0.3em'; }
+  l.style.lineHeight='1';
+  if(fatiha||l.children.length<=2){ l.style.justifyContent='center'; l.style.gap='0.28em'; }
   else { l.style.justifyContent='space-between'; l.style.gap='0'; }
  });
- hideEmpty(); applyH();
- const over=()=>{
-  const br=box.getBoundingClientRect(); if(!br.width) return false;
-  for(const l of filled){
-   const r=l.getBoundingClientRect();
-   if(r.left<br.left-2||r.right>br.right+2) return true;
-   for(const c of l.children){ const cr=c.getBoundingClientRect(); if(cr.left<br.left-2||cr.right>br.right+2) return true; }
-  }
-  return false;
- };
- for(let k=0;k<22;k++){ if(!over()) break; size*=0.96; if(size<6) break; box.style.fontSize=size+'px'; applyH(); }
- const limit=()=>{ const f=el.querySelector('.pg-foot'); const fr=f?f.getBoundingClientRect():el.getBoundingClientRect(); return fr.top-4; };
- for(let k=0;k<26;k++){
-  if(box.getBoundingClientRect().bottom<=limit()) break;
-  size*=0.97; if(size<6) break; box.style.fontSize=size+'px'; applyH();
- }
+ const natW=l=>{ let t=0; for(const c of l.children) t+=c.getBoundingClientRect().width; return t; };
+ const n=filled.length;
+ /* ١) أكبر حجم خط يخلي أعرض سطر ياخد عرض الصفحة بالظبط */
+ const probe=20;
+ filled.forEach(l=>{ l.style.height='auto'; });
+ box.style.fontSize=probe+'px';
+ let maxW=0; for(const l of filled){ const w=natW(l); if(w>maxW) maxW=w; }
+ let size = maxW>0 ? probe*availW/maxW : probe;
+ /* ٢) السطور تتوزّع على طول الصفحة كلها: ارتفاع السطر = المتاح ÷ عدد السطور */
+ const lineH=availH/n;
+ const maxByH=lineH/1.22;
+ if(size>maxByH) size=maxByH;
+ if(size<5) size=5;
+ box.style.fontSize=size+'px';
+ filled.forEach(l=>{ l.style.height=lineH+'px'; });
+ box.style.height=(lineH*n)+'px';
  box.dataset.qs=size;
 }
 function fitPage(el){
