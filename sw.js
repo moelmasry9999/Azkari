@@ -1,55 +1,19 @@
-const CACHE_NAME = 'azkari-pwa-v81';
+const CACHE_NAME = 'azkari-pwa-v83';
 const CORE_ASSETS = [
   './',
   './index.html',
   './quran.html',
-  './quran.json',
-  './code_v2.json',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
   './icon-512-maskable.png'
 ];
-const AUDIO_ASSETS = [
-  './audio/afini-fi-badani.mp3',
-  './audio/afw-wa-afiyah.mp3',
-  './audio/akhir-albaqara.mp3',
-  './audio/alim-alghayb.mp3',
-  './audio/allahumma-bika-amsayna.mp3',
-  './audio/allahumma-bika-asbahna.mp3',
-  './audio/amsayna-mulk.mp3',
-  './audio/asbahna-mulk.mp3',
-  './audio/ashhaduka-sabah.mp3',
-  './audio/ashhaduka.mp3',
-  './audio/ayat-alkursi.mp3',
-  './audio/bismillah-la-yadurr.mp3',
-  './audio/falaq.mp3',
-  './audio/fitrat-alislam-masaa.mp3',
-  './audio/fitrat-alislam.mp3',
-  './audio/hasbiyallah.mp3',
-  './audio/ikhlas.mp3',
-  './audio/ilm-nafi.mp3',
-  './audio/intro.mp3',
-  './audio/istighfar.mp3',
-  './audio/kalamat-allah.mp3',
-  './audio/la-ilaha-illallah-wahdah.mp3',
-  './audio/ma-amsa-bini-nima.mp3',
-  './audio/ma-asbaha-bini-nima.mp3',
-  './audio/nas.mp3',
-  './audio/raditu-billah.mp3',
-  './audio/salawat.mp3',
-  './audio/sayyid-alistighfar.mp3',
-  './audio/subhanallah-adad-khalqih.mp3',
-  './audio/subhanallah-wabihamdih.mp3',
-  './audio/ya-hayyu-ya-qayyum.mp3'
-];
+
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(CORE_ASSETS);
-    /* الصوتيات تتحمل واحدة واحدة، عشان لو ملف ناقص مايفشّلش التثبيت كله */
-    await Promise.all(AUDIO_ASSETS.map(url => cache.add(url).catch(() => null)));
     await self.skipWaiting();
   })());
 });
@@ -67,6 +31,8 @@ self.addEventListener('activate', event => {
 self.addEventListener('message', event => {
   const data = event.data || {};
   if (data.type !== 'prefetch-mushaf') return;
+  const conn = self.navigator && self.navigator.connection;
+  if (conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ''))) return;
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     const urls = [];
