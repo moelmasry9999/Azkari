@@ -440,6 +440,11 @@ function fitQcf(el,box){
  box.style.fontSize=size+'px';
  filled.forEach(l=>{ l.style.height=lineH+'px'; });
  box.style.height=(lineH*n)+'px';
+ /* السطر القصير يتوسّط زي الطبعة، والسطر المليان يتشد على العرض */
+ filled.forEach(l=>{
+  const w=natW(l);
+  if(!fatiha && w < availW*0.78){ l.style.justifyContent='center'; l.style.gap='0.3em'; }
+ });
  box.dataset.qs=size;
 }
 function fitPage(el){
