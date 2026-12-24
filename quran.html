@@ -403,27 +403,36 @@ function splitWords(html){
 window.__renderPage=null;
 function fitQcf(el,box){
  const lines=[...box.querySelectorAll('.ln')];
- const avail=box.clientWidth||300;
- let size=avail/21.05;
+ const filled=lines.filter(l=>l.children.length);
+ if(!filled.length) return;
+ const band=el.querySelector('.pg-band'), foot=el.querySelector('.pg-foot');
+ const availH=el.clientHeight-(band?band.getBoundingClientRect().height:0)-(foot?foot.getBoundingClientRect().height:0)-14;
+ const availW=box.clientWidth||300;
+ const LH=1.32; /* نسبة ارتفاع السطر للخط في الطبعة */
+ let size=availH>60? availH/(filled.length*LH) : availW/13.6;
  box.style.fontSize=size+'px';
- const setJ=()=>lines.forEach(l=>{ if(l.children.length){ l.style.justifyContent='center'; l.style.gap='0.14em'; } });
- setJ();
- const lineW=l=>{ let t=0; const ch=[...l.children]; for(const c of ch) t+=c.getBoundingClientRect().width; if(ch.length>1) t+=parseFloat(getComputedStyle(l).fontSize)*0.14*(ch.length-1); return t; };
- for(let k=0;k<7;k++){
-  let maxW=0;
-  for(const l of lines){ if(!l.children.length) continue; const w=lineW(l); if(w>maxW) maxW=w; }
-  if(!maxW) break;
-  const ratio=avail/maxW;
-  if(Math.abs(ratio-1)<0.015) break;
-  size*=Math.min(Math.max(ratio,0.8),1.3);
-  box.style.fontSize=size+'px';
- }
- const pr=el.getBoundingClientRect();
- for(let k=0;k<10;k++){
-  if(!pr.height) break;
-  if(box.getBoundingClientRect().bottom<=pr.bottom-6) break;
-  size*=0.96; if(size<7) break;
-  box.style.fontSize=size+'px';
+ const applyH=()=>filled.forEach(l=>{ l.style.height=(size*LH)+'px'; });
+ const hideEmpty=()=>lines.forEach(l=>{ if(!l.children.length){ l.style.display='none'; return; }
+  l.style.display='';
+  /* السطر اللي فيه كلمة أو كلمتين (زي آخر آية أو البسملة) يتوسّط زي الطبعة */
+  if(l.children.length<=2){ l.style.justifyContent='center'; l.style.gap='0.3em'; }
+  else { l.style.justifyContent='space-between'; l.style.gap='0'; }
+ });
+ hideEmpty(); applyH();
+ const over=()=>{
+  const br=box.getBoundingClientRect(); if(!br.width) return false;
+  for(const l of filled){
+   const r=l.getBoundingClientRect();
+   if(r.left<br.left-2||r.right>br.right+2) return true;
+   for(const c of l.children){ const cr=c.getBoundingClientRect(); if(cr.left<br.left-2||cr.right>br.right+2) return true; }
+  }
+  return false;
+ };
+ for(let k=0;k<22;k++){ if(!over()) break; size*=0.96; if(size<6) break; box.style.fontSize=size+'px'; applyH(); }
+ const limit=()=>{ const f=el.querySelector('.pg-foot'); const fr=f?f.getBoundingClientRect():el.getBoundingClientRect(); return fr.top-4; };
+ for(let k=0;k<26;k++){
+  if(box.getBoundingClientRect().bottom<=limit()) break;
+  size*=0.97; if(size<6) break; box.style.fontSize=size+'px'; applyH();
  }
  box.dataset.qs=size;
 }
