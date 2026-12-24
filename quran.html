@@ -988,10 +988,19 @@ function prefetchAyahs(s2,a2){
   }
  }catch(e){}
 }
+let basmalaNext=null, basmaSkip=false;
 function seekAyahNum(a){
  if(REC[reciter].ayah){
   if(!curSurah) return;
   audioEl.dataset.offline='';
+  /* البسملة قبل أول آية في كل سورة (ماعدا الفاتحة والتوبة) */
+  if(a===1 && curSurah!==1 && curSurah!==9 && !basmaSkip){
+   basmalaNext=curSurah;
+   audioEl.src=ayahUrl(1,1);
+   audioEl.preload='auto';
+   return;
+  }
+  basmaSkip=false;
   audioEl.src=ayahUrl(curSurah,a);
   audioEl.preload='auto';
   prefetchAyahs(curSurah,a);
@@ -1082,6 +1091,10 @@ audioEl.addEventListener('timeupdate',()=>{
  }
 });
 audioEl.addEventListener('ended',()=>{
+ if(basmalaNext){
+  basmalaNext=null; basmaSkip=true;
+  seekAyahNum(1); audioEl.play().catch(()=>{}); return;
+ }
  if(fullMode){
   if(autoNext && curSurah<114){ playSurahFull(curSurah+1); return; }
   audioEl.pause(); showPlayer(); return;
