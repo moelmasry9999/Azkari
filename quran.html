@@ -139,6 +139,7 @@ body.hmode .pg-inner{min-height:100%}
 
 .pg-text.qcf .ln{align-items:baseline}
 .pg-text.qcf .ln .ay{white-space:nowrap}
+.pg-text.qcf .fbf{font-family:'Amiri Quran',serif;font-size:.88em;letter-spacing:0}
 body.fs .pg{border-radius:0;border-left:0;border-right:0;margin-bottom:0}
 body.fs #fsExit{display:flex}
 #fsExit{display:none;position:fixed;top:10px;left:10px;z-index:70;width:38px;height:38px;align-items:center;justify-content:center;border:0;border-radius:50%;background:#123b2bcc;color:#fff;font-size:17px;cursor:pointer}
@@ -570,7 +571,8 @@ async function renderPageEl(el){
  const flat=[]; lines.forEach(l=>l.forEach(t=>{ if(typeof t[0]==='number') flat.push(t); }));
  const lastIdx={}; flat.forEach((t,i)=>{ lastIdx[t[0]]=i; });
  const wcount={}; flat.forEach(t=>{ wcount[t[0]]=(wcount[t[0]]||0)+1; });
- const codesFor=g=>{ if(!qcf||!QCF_CODES) return null; const l=locate(g); const cs=QCF_CODES[(l.s+1)+':'+l.a]; return (cs&&cs.length-1===wcount[g])?cs:null; };
+ const BAD_CODES={'5:77':1,'55:41':1,'55:68':1,'55:69':1,'69:35':1,'70:40':1};
+ const codesFor=g=>{ if(!qcf||!QCF_CODES) return null; const l=locate(g); const key=(l.s+1)+':'+l.a; if(BAD_CODES[key]) return null; const cs=QCF_CODES[key]; return (cs&&cs.length-1===wcount[g])?cs:null; };
  const seen={}; let cur=0; let html='';
  for(const line of lines){
   if(line.length===1 && line[0][0]==='H'){
@@ -590,7 +592,8 @@ async function renderPageEl(el){
    const loc=locate(g);
    const cs=codesFor(g);
    let body;
-   if(cs){ body=esc(cs[wi]||t[1])+(isLast&&cs[cs.length-1]?esc(cs[cs.length-1]):''); }
+   const onPage=(Q.data.page[g-1]===p);
+  if(cs && onPage){ body=(cs[wi]?esc(cs[wi]):'<span class="fbf">'+esc(t[1])+'</span>')+(isLast&&cs[cs.length-1]?esc(cs[cs.length-1]):''); }
    else { body=decorate(esc(t[1]))+(isLast?'<span class="num">۝'+ar(loc.a)+'</span>':''); }
    inner+='<span class="ay" data-g="'+g+'"'+(wi===0?' id="g'+g+'"':'')+'>'+body+'</span>';
   }
