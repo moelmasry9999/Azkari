@@ -1,4 +1,4 @@
-const CACHE_NAME = 'azkari-pwa-v72';
+const CACHE_NAME = 'azkari-pwa-v75';
 const CORE_ASSETS = [
   './',
   './index.html',

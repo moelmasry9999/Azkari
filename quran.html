@@ -40,6 +40,13 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
  box-shadow:0 0 0 3px #fffdf5,0 0 0 4.5px #c9a227,0 2px 12px #1c3d2b1a;
 }
 .pg-inner{padding:0}
+/* صفحة المصحف بنسبة الورقة الحقيقية (٢ : ٣) وتدخل الشاشة كلها زي ما بتفتح المصحف */
+.pg{aspect-ratio:2 / 3;max-width:min(100%,calc((100vh - 130px) * 0.6667));margin-left:auto;margin-right:auto;display:flex;flex-direction:column}
+@supports (height:100dvh){.pg{max-width:min(100%,calc((100dvh - 130px) * 0.6667))}}
+.pg-inner{flex:1;min-height:0;display:flex;flex-direction:column}
+.pg-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start}
+.pg-text{width:100%}
+body.hmode .pg{aspect-ratio:auto;max-width:none;display:block}
 .pg-band{display:flex;justify-content:space-between;align-items:center;gap:8px;background:linear-gradient(135deg,#123b2b,#2d6f4c);color:#f7e9b6;font-size:11px;font-weight:700;padding:5px 11px;border-radius:5px 5px 0 0}
 .pg-body{padding:10px 6px 6px}
 .surah-head{margin:0;padding:5px 9px;text-align:center;background:linear-gradient(90deg,#f3eccd,#fbf6e3,#f3eccd);border:1px solid var(--gold);border-radius:4px;font-family:"Amiri Quran",serif;font-size:19px;color:#123b2b;box-shadow:inset 0 0 0 2px #fffdf5,inset 0 0 0 3px #d9c37a}
@@ -409,13 +416,17 @@ function fitQcf(el,box){
  const availH=el.clientHeight-(band?band.getBoundingClientRect().height:0)-(foot?foot.getBoundingClientRect().height:0)-14;
  const availW=box.clientWidth||300;
  const LH=1.32; /* نسبة ارتفاع السطر للخط في الطبعة */
- let size=availH>60? availH/(filled.length*LH) : availW/13.6;
+ /* الخط بحجم ١٥ سطر دايمًا (زي الطبعة)، والسطور القليلة تتوزّع على طول الصفحة */
+ const slots=15;
+ let size=availH>60? availH/(slots*LH) : availW/13.6;
  box.style.fontSize=size+'px';
- const applyH=()=>filled.forEach(l=>{ l.style.height=(size*LH)+'px'; });
+ const spreadH=()=>{ const h=availH>60? Math.min(availH/filled.length, size*3.4) : size*LH; filled.forEach(l=>{ l.style.height=h+'px'; }); };
+ const applyH=spreadH;
+ const pageNo=+(el.dataset.p||0);
+ const fatiha=(pageNo===1); /* صفحة الفاتحة في الطبعة كل آية في سطر متوسّط، مش مشدودة */
  const hideEmpty=()=>lines.forEach(l=>{ if(!l.children.length){ l.style.display='none'; return; }
   l.style.display='';
-  /* السطر اللي فيه كلمة أو كلمتين (زي آخر آية أو البسملة) يتوسّط زي الطبعة */
-  if(l.children.length<=2){ l.style.justifyContent='center'; l.style.gap='0.3em'; }
+  if(fatiha||l.children.length<=2){ l.style.justifyContent='center'; l.style.gap='0.3em'; }
   else { l.style.justifyContent='space-between'; l.style.gap='0'; }
  });
  hideEmpty(); applyH();
