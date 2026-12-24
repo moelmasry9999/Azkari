@@ -998,6 +998,7 @@ function seekAyahNum(a){
    basmalaNext=curSurah;
    audioEl.src=ayahUrl(1,1);
    audioEl.preload='auto';
+   prefetchAyahs(curSurah,1);
    return;
   }
   basmaSkip=false;
