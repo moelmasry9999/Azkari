@@ -854,7 +854,7 @@ async function openSurahSheet(s2){
   $('surahAbout').textContent=txt||'مفيش تعريف متاح للسورة دي.';
  }catch(e){ $('surahAbout').textContent='تعذر تحميل التعريف.'; }
 }
-$('btnPlaySurah').addEventListener('click',()=>{ closeSheets(); if(curSurahSheet) playOne(Q.starts[curSurahSheet-1]); });
+$('btnPlaySurah').addEventListener('click',()=>{ closeSheets(); if(curSurahSheet) playSurahFull(curSurahSheet); });
 $('btnGotoSurah').addEventListener('click',()=>{ closeSheets(); if(curSurahSheet) goPage(Q.data.page[Q.starts[curSurahSheet-1]-1]); });
 
 $('mqScroll').addEventListener('click',e=>{
@@ -919,8 +919,8 @@ const REC={
  sudais:{id:3,name:'السديس'},
  minshawy:{id:9,name:'المنشاوي'},
  basit:{id:2,name:'عبد الباسط'},
- maher:{ayah:'https://everyayah.com/data/MaherAlMuaiqly128kbps/',name:'ماهر المعيقلي'},
- qatami:{ayah:'https://everyayah.com/data/Nasser_Alqatami_128kbps/',name:'ناصر القطامي'}
+ maher:{ayah:'https://everyayah.com/data/MaherAlMuaiqly128kbps/',full:'https://cdn.mp3quran.net/audio/maher-muaiqly/r3/',name:'ماهر المعيقلي'},
+ qatami:{ayah:'https://everyayah.com/data/Nasser_Alqatami_128kbps/',full:'https://cdn.mp3quran.net/audio/nasser-qatami/r1/',name:'ناصر القطامي'}
 };
 const AUDIO_CACHE='azkari-quran-audio';
 const META_CACHE='azkari-quran-meta';
@@ -1029,6 +1029,7 @@ function markPlaying(g){
 }
 
 async function playRange(startG,endG,per,times){
+ fullMode=false;
  const loc=locate(startG);
  try{ await loadSurah(loc.s+1); }catch(e){ toast('تعذر تحميل التلاوة'); return; }
  rangeStart=startG; rangeEnd=endG; perA=Math.max(1,per||1); perLeft=perA; rangeLeft=Math.max(1,times||1);
@@ -1037,6 +1038,19 @@ async function playRange(startG,endG,per,times){
  seekAyahNum(loc.a);
  audioEl.play().catch(()=>{});
  keepAwake(); updateMediaSession(startG); showPlayer(); markPlaying(startG);
+}
+let fullMode=false;
+function playSurahFull(s2){
+ fullMode=!!REC[reciter].full;
+ if(!fullMode){ playOne(Q.starts[s2-1]); return; }
+ const st=Q.starts[s2-1];
+ audioEl.dataset.offline='';
+ curSurah=s2; timings=[];
+ rangeStart=st; rangeEnd=st+Q.data.s[s2-1].count-1; perA=1; perLeft=1; rangeLeft=1; autoNext=true;
+ playingG=st;
+ audioEl.src=REC[reciter].full+String(s2).padStart(3,'0')+'.mp3';
+ audioEl.play().catch(()=>{});
+ keepAwake(); updateMediaSession(st); showPlayer(); markPlaying(st);
 }
 async function playOne(g){ const loc=locate(g); await playRange(g, Q.starts[loc.s]+Q.data.s[loc.s].count-1, repeatTimes, 1); autoNext=true; }
 async function playFrom(g){ await playRange(g, Q.starts[locate(g).s]+Q.data.s[locate(g).s].count-1, repeatTimes,1); }
@@ -1068,6 +1082,10 @@ audioEl.addEventListener('timeupdate',()=>{
  }
 });
 audioEl.addEventListener('ended',()=>{
+ if(fullMode){
+  if(autoNext && curSurah<114){ playSurahFull(curSurah+1); return; }
+  audioEl.pause(); showPlayer(); return;
+ }
  if(REC[reciter].ayah){
   if(perLeft>1){ perLeft--; seekAyahNum(locate(playingG).a); audioEl.play().catch(()=>{}); return; }
   perLeft=perA;
