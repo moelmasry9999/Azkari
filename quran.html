@@ -120,6 +120,10 @@ body.dark .ay.playing{background:#1f4a24;box-shadow:0 0 0 2px #4caf50 inset}
 /* ملء الشاشة */
 body.fs .mq-bar,body.fs .mq-tools,body.fs .mq-foot{display:none}
 body.fs .mq-scroll{padding:0;max-width:none}
+body.hmode{overflow:hidden}
+body.hmode .mq-scroll{display:flex;max-width:none;padding:0;margin:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;gap:0}
+body.hmode .pg{flex:0 0 100%;width:100%;margin:0;border-radius:0;border-left:0;border-right:0;box-shadow:none;scroll-snap-align:start;box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch}
+body.hmode .pg-inner{min-height:100%}
 body.fs .pg{border-radius:0;border-left:0;border-right:0;margin-bottom:0}
 body.fs #fsExit{display:flex}
 #fsExit{display:none;position:fixed;top:10px;left:10px;z-index:70;width:38px;height:38px;align-items:center;justify-content:center;border:0;border-radius:50%;background:#123b2bcc;color:#fff;font-size:17px;cursor:pointer}
@@ -204,6 +208,7 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
  <button id="openJuz" type="button">الأجزاء</button>
  <button id="openSearch" type="button">🔍 بحث</button>
  <button id="openWord" type="button">📋 لوحي</button>
+ <button id="mqFlip" type="button" aria-label="اتجاه التقليب" title="اتجاه التقليب">↕</button>
  <button id="mqMore" type="button" class="more" aria-label="المزيد">⋯</button>
  <div class="more-menu" id="moreMenu" hidden>
   <button id="openMark" type="button">🔖 علامتي</button>
@@ -408,6 +413,12 @@ function fitPage(el){
   if(!over()) break;
   size*=0.96; if(size<7) break; box.style.fontSize=size+'px';
  }
+ /* لو الصفحة أطول من الشاشة (وضع التقليب الأفقي): صغّر لحد ما تدخل */
+ const tooTall=()=>{ const pr=el.getBoundingClientRect(); const br=box.getBoundingClientRect(); if(!pr.height) return false; return br.bottom>pr.bottom-6; };
+ for(let i=0;i<24 && (HMODE||document.body.classList.contains('fs'));i++){
+  if(!tooTall()) break;
+  size*=0.96; if(size<7) break; box.style.fontSize=size+'px';
+ }
  /* السطور اللي فيها كلام قليل: تتوسّط بدل ما تتشد بمسافات كبيرة */
  lines.forEach(l=>{
   if(!l.children.length) return;
@@ -474,23 +485,35 @@ async function renderPageEl(el){
 }
 
 /* ===== تحميل تدريجي ===== */
-let lazyIO=null;
+let lazyIO=null,pageIO=null;
 function startLazy(){
+ if(lazyIO) lazyIO.disconnect();
  const els=[...document.querySelectorAll('.pg')];
  lazyIO=new IntersectionObserver((entries)=>{
   entries.forEach(en=>{ if(en.isIntersecting){ renderPageEl(en.target); } });
- },{rootMargin:'200% 0px 200% 0px'});
+ },HMODE?{root:$('mqScroll'),rootMargin:'0px 300% 0px 300%'}:{rootMargin:'200% 0px 200% 0px'});
  els.forEach(el=>lazyIO.observe(el));
 }
 
 /* ===== تتبع الصفحة ===== */
 let posTimer=null;
 function watchScroll(){
+ if(pageIO) pageIO.disconnect();
+ if(HMODE){
+  const c=$('mqScroll');
+  c.onscroll=()=>{ clearTimeout(c._t); c._t=setTimeout(()=>{
+   const cr=c.getBoundingClientRect(); let best=Q.page,bd=1e9;
+   document.querySelectorAll('.pg').forEach(el=>{ const r=el.getBoundingClientRect(); const d=Math.abs(r.left-cr.left); if(d<bd){ bd=d; best=+el.dataset.p; } });
+   if(best>=1&&best<=604&&best!==Q.page){ Q.page=best; onPageChange(best); renderPageEl(document.querySelector('.pg[data-p="'+best+'"]')); }
+  },120); };
+  return;
+ }
  const io=new IntersectionObserver((entries)=>{
   entries.forEach(en=>{
    if(en.isIntersecting){ const n=+en.target.dataset.p; if(n!==Q.page){ Q.page=n; onPageChange(n); } }
   });
  },{rootMargin:'-45% 0px -50% 0px',threshold:0});
+ pageIO=io;
  document.querySelectorAll('.pg').forEach(p=>io.observe(p));
 }
 function onPageChange(n){
@@ -512,13 +535,41 @@ function goPage(n,smooth){
  if(!el) return;
  renderPageEl(el);
  [n-1,n+1].forEach(k=>{ const sib=document.querySelector('.pg[data-p="'+k+'"]'); if(sib) renderPageEl(sib); });
- const bars=(document.querySelector('.mq-bar')?.offsetHeight||54)+(document.querySelector('.mq-tools')?.offsetHeight||46)+8;
- const top=el.getBoundingClientRect().top+window.scrollY-bars;
- window.scrollTo({top:top,behavior:smooth===false?'auto':'smooth'});
+ const beh=smooth===false?'auto':'smooth';
+ if(HMODE){
+  const c=$('mqScroll');
+  const left=el.getBoundingClientRect().left-c.getBoundingClientRect().left+c.scrollLeft;
+  c.scrollTo({left:left,behavior:beh});
+ }else{
+  const bars=(document.querySelector('.mq-bar')?.offsetHeight||54)+(document.querySelector('.mq-tools')?.offsetHeight||46)+8;
+  const top=el.getBoundingClientRect().top+window.scrollY-bars;
+  window.scrollTo({top:top,behavior:beh});
+ }
  Q.page=n; onPageChange(n);
 }
 function locate(g){ let lo=0,hi=Q.starts.length-1; while(lo<hi){ const mid=(lo+hi+1)>>1; if(Q.starts[mid]<=g) lo=mid; else hi=mid-1; } return {s:lo,a:g-Q.starts[lo]+1}; }
 const surahOf=g=>locate(g).s;
+
+/* ===== اتجاه التقليب ===== */
+const LS_FLIP='azkari-mushaf-flip';
+let HMODE=false;
+function sizeScroll(){
+ const c=$('mqScroll'); if(!c) return;
+ if(!HMODE){ c.style.height=''; return; }
+ const bars=(document.querySelector('.mq-bar')?.offsetHeight||54)+(document.querySelector('.mq-tools')?.offsetHeight||46);
+ const foot=(document.querySelector('.mq-foot')?.offsetHeight||52);
+ c.style.height=Math.max(240,window.innerHeight-bars-foot)+'px';
+}
+function applyFlip(mode,goNow){
+ HMODE=(mode==='h');
+ document.body.classList.toggle('hmode',HMODE);
+ const b=$('mqFlip'); if(b){ b.textContent=HMODE?'↔':'↕'; b.setAttribute('aria-pressed',HMODE?'true':'false'); }
+ try{ localStorage.setItem(LS_FLIP,mode); }catch(e){}
+ sizeScroll();
+ startLazy(); watchScroll();
+ if(goNow!==false && Q.page) setTimeout(()=>goPage(Q.page,false),80);
+}
+if(window.addEventListener) window.addEventListener('resize',()=>sizeScroll());
 
 /* ===== تشغيل ===== */
 function computeGlobalSize(t){
@@ -550,7 +601,8 @@ async function boot(){
 
  buildShell(); Q.ready=true;
  buildSurahList(); buildJuzList();
- startLazy(); watchScroll();
+ let flipMode='v'; try{ flipMode=localStorage.getItem(LS_FLIP)||'v'; }catch(e){}
+ applyFlip(flipMode,false);
  const saved=loadPos();
  const params=new URLSearchParams(location.search);
  const qp=params.get('p')||(location.hash.match(/p=(\d+)/)||[])[1];
@@ -684,6 +736,7 @@ $('markBody').addEventListener('click',e=>{
  const g=+b.dataset.g; closeSheets(); goPage(Q.data.page[g-1]); setTimeout(()=>openAyah(g),450);
 });
 
+$('mqFlip').addEventListener('click',()=>{ applyFlip(HMODE?'v':'h'); });
 $('prevPage').addEventListener('click',()=>goPage(Q.page-1));
 $('nextPage').addEventListener('click',()=>goPage(Q.page+1));
 $('mqMore').addEventListener('click',e=>{ e.stopPropagation(); const m=$('moreMenu'); m.hidden=!m.hidden; });
