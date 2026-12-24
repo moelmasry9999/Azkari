@@ -55,7 +55,7 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 body.dark .ln-head .surah-head{background:linear-gradient(90deg,#1d3a28,#254a33,#1d3a28);color:#f2d88c}
 .ay{cursor:pointer;border-radius:4px;transition:background .12s}
 .ay:active{background:#f0e6c166}
-.num{font-family:"Amiri Quran",serif;color:#a8871f;font-size:.9em;line-height:1;vertical-align:middle;white-space:nowrap;margin:0 .05em;display:inline-block}
+.num{font-family:"Amiri Quran",serif;color:#a8871f;font-size:.9em;line-height:1;vertical-align:middle;position:relative;top:-.1em;white-space:nowrap;margin:0 .05em;display:inline-block}
 .pg-foot{display:flex;justify-content:space-between;align-items:center;padding:4px 11px 6px;font-size:11px;color:#6b8073;font-weight:700;border-top:1px solid #eee3c0}
 /* ألوان التجويد */
 .t[c=ham_wasl],.t[c=slnt],.t[c=laam_shamsiyah]{color:#8a8a8a}
@@ -387,6 +387,7 @@ function splitWords(html){
  if(cur.trim()) out.push(cur);
  return out;
 }
+window.__renderPage=null;
 function fitPage(el){
  const box=el.querySelector('.pg-text'); if(!box) return;
  const lines=[...box.querySelectorAll('.ln')];
@@ -449,8 +450,7 @@ async function renderPageEl(el){
   for(const t of line){
    const g=t[0];
    const wi=seen[g]||0; seen[g]=wi+1;
-   const arr=aw(g);
-   const w=(arr&&arr[wi])?arr[wi]:esc(t[1]);
+   const w=esc(t[1]);
    const isLast=(lastIdx[g]===cur); cur++;
    const loc=locate(g);
    inner+='<span class="ay" data-g="'+g+'"'+(wi===0?' id="g'+g+'"':'')+'>'+decorate(w)+(isLast?'<span class="num">۝'+ar(loc.a)+'</span>':'')+'</span>';
@@ -464,6 +464,7 @@ async function renderPageEl(el){
  el.innerHTML='<div class="pg-inner"><div class="pg-band"><span>'+nameTxt+'</span><span>الجزء '+ar(juz)+'</span></div>'+
   '<div class="pg-body"><div class="pg-text">'+html+'</div></div>'+
   '<div class="pg-foot"><span>صفحة '+ar(p)+'</span><span>'+nameTxt+'</span></div></div>';
+ window.__renderPage=renderPageEl;
  fitPage(el);
  requestAnimationFrame(()=>fitPage(el));
  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>fitPage(el));
