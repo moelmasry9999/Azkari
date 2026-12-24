@@ -596,12 +596,13 @@ async function getMeta(surah){
  const key=metaKey(surah);
  let hit=null;
  try{ hit=await cache.match(key); }catch(e){}
- if(hit){ try{ return await hit.json(); }catch(e){} }
+ if(hit){ try{ const m=await hit.json(); if(m && m.timings && m.timings[0] && !Array.isArray(m.timings[0])) m.timings=m.timings.map(v=>[v.timestamp_from,v.timestamp_to]); return m; }catch(e){} }
  const r=await fetch('https://api.qurancdn.com/api/qdc/audio/reciters/'+REC[reciter].id+'/audio_files?chapter='+surah+'&segments=true');
  const d=await r.json();
  const f=(d.audio_files||[])[0];
  if(!f) throw new Error('no audio');
- const data={url:f.audio_url,duration:f.duration,timings:f.verse_timings,size:f.file_size};
+ const vt=(f.verse_timings||[]).map(v=>Array.isArray(v)?v:[v.timestamp_from,v.timestamp_to]);
+ const data={url:f.audio_url,duration:f.duration,timings:vt,size:f.file_size};
  try{ await cache.put(key,new Response(JSON.stringify(data),{headers:{'content-type':'application/json'}})); }catch(e){}
  return data;
 }
