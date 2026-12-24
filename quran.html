@@ -24,9 +24,13 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 .mq-bar .mq-title b{display:block;font-size:16px;font-weight:700}
 .mq-bar .mq-title small{display:block;font-size:11px;color:#d8e9de;margin-top:2px}
 /* الأدوات */
-.mq-tools{position:sticky;top:54px;z-index:45;display:flex;flex-wrap:wrap;gap:6px;padding:7px 10px;background:#f7faf5;border-bottom:1px solid #dde7db}
+.mq-tools{position:sticky;top:54px;z-index:45;display:flex;flex-wrap:nowrap;gap:6px;padding:6px 8px;background:#f7faf5;border-bottom:1px solid #dde7db;overflow:visible}
+.mq-tools .more{font-size:18px;font-weight:700;padding:6px 12px;line-height:1}
+.more-menu{position:absolute;top:calc(100% + 4px);left:8px;z-index:70;display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid #cfe0d2;border-radius:14px;padding:6px;box-shadow:0 8px 24px #0003;min-width:170px}
+.more-menu[hidden]{display:none}
+.more-menu button{width:100%;text-align:right;justify-content:flex-start}
 .mq-tools::-webkit-scrollbar{display:none}
-.mq-tools button{flex:0 0 auto;border:1px solid #cfe0d2;border-radius:20px;background:#fff;color:#264a36;font:600 13px Cairo,sans-serif;padding:8px 13px;cursor:pointer;white-space:nowrap}
+.mq-tools>button{flex:0 0 auto;border:1px solid #cfe0d2;border-radius:20px;background:#fff;color:#264a36;font:600 13px Cairo,sans-serif;padding:7px 12px;cursor:pointer;white-space:nowrap}
 .mq-tools button:active{background:#e7f0e7}
 /* صفحة المصحف */
 .mq-scroll{max-width:760px;margin:0 auto;padding:10px 8px 0}
@@ -51,8 +55,7 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 body.dark .ln-head .surah-head{background:linear-gradient(90deg,#1d3a28,#254a33,#1d3a28);color:#f2d88c}
 .ay{cursor:pointer;border-radius:4px;transition:background .12s}
 .ay:active{background:#f0e6c166}
-.num{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:1.15em;height:1.15em;padding:0 .1em;margin:0 .16em;border-radius:50%;border:1px solid #c9a227;background:radial-gradient(circle at 50% 40%,#fffdf3 55%,#f4e7bd 100%);box-shadow:inset 0 0 0 1px #fffdf3,inset 0 0 0 2px #e6d59b;font-family:"Amiri Quran",serif;color:#8a6f1e;line-height:1;vertical-align:middle}
-.num i{font-style:normal;font-size:.56em;line-height:1;display:block}
+.num{font-family:"Amiri Quran",serif;color:#a8871f;font-size:.9em;line-height:1;vertical-align:middle;white-space:nowrap;margin:0 .05em;display:inline-block}
 .pg-foot{display:flex;justify-content:space-between;align-items:center;padding:4px 11px 6px;font-size:11px;color:#6b8073;font-weight:700;border-top:1px solid #eee3c0}
 /* ألوان التجويد */
 .t[c=ham_wasl],.t[c=slnt],.t[c=laam_shamsiyah]{color:#8a8a8a}
@@ -153,12 +156,13 @@ body.dark .player{background:#16281cf2}
 /* ليلي */
 body.dark{background:#0c1a12;color:#dbe8df}
 body.dark .mq-tools{background:#0f1f16;border-color:#1d3325}
-body.dark .mq-tools button{background:#16281c;color:#cfe0d5;border-color:#24402c}
+body.dark .mq-tools>button,body.dark .more-menu button{background:#16281c;color:#cfe0d5;border-color:#24402c}
+body.dark .more-menu{background:#12251a;border-color:#24402c}
 body.dark .pg{background:#13251a;border-color:#8a6f1e;box-shadow:none}
 body.dark .pg-text{color:#e6f0e8}
 body.dark .surah-head{background:linear-gradient(90deg,#172c1e,#1d3a28,#172c1e);color:#f2d88c;border-color:#8a6f1e}
 body.dark .basmala{color:#f2d88c}
-body.dark .num{color:#f2d88c;background:radial-gradient(circle at 50% 40%,#1d3a28 55%,#12271a 100%);border-color:#8a6f1e}
+body.dark .num{color:#e0c060}
 body.dark .pg-foot{color:#9db3a5;border-color:#2a3a1f}
 body.dark .t[c=ham_wasl],body.dark .t[c=slnt],body.dark .t[c=laam_shamsiyah]{color:#9a9a9a}
 body.dark .t[c=madda_normal]{color:#7d9dff}
@@ -194,14 +198,17 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
 </div>
 
 <div class="mq-tools">
- <button id="openIndex" type="button">☰ فهرس السور</button>
+ <button id="openIndex" type="button">☰ السور</button>
  <button id="openJuz" type="button">الأجزاء</button>
  <button id="openSearch" type="button">🔍 بحث</button>
- <button id="openMark" type="button">🔖 علامتي</button>
- <button id="btnFs" type="button">⛶ ملء الشاشة</button>
- <button id="btnFont" type="button">✒️ الخط</button>
  <button id="openWord" type="button">📋 لوحي</button>
- <button id="openDl" type="button">⬇️ تحميل التلاوة</button>
+ <button id="mqMore" type="button" class="more" aria-label="المزيد">⋯</button>
+ <div class="more-menu" id="moreMenu" hidden>
+  <button id="openMark" type="button">🔖 علامتي</button>
+  <button id="btnFs" type="button">⛶ ملء الشاشة</button>
+  <button id="btnFont" type="button">✒️ الخط</button>
+  <button id="openDl" type="button">⬇️ تحميل التلاوة</button>
+ </div>
 </div>
 
 <div class="mq-scroll" id="mqScroll"></div>
@@ -446,7 +453,7 @@ async function renderPageEl(el){
    const w=(arr&&arr[wi])?arr[wi]:esc(t[1]);
    const isLast=(lastIdx[g]===cur); cur++;
    const loc=locate(g);
-   inner+='<span class="ay" data-g="'+g+'"'+(wi===0?' id="g'+g+'"':'')+'>'+decorate(w)+(isLast?'<span class="num"><i>'+ar(loc.a)+'</i></span>':'')+'</span>';
+   inner+='<span class="ay" data-g="'+g+'"'+(wi===0?' id="g'+g+'"':'')+'>'+decorate(w)+(isLast?'<span class="num">۝'+ar(loc.a)+'</span>':'')+'</span>';
   }
   html+='<div class="ln">'+inner+'</div>';
  }
@@ -664,6 +671,9 @@ $('markBody').addEventListener('click',e=>{
 
 $('prevPage').addEventListener('click',()=>goPage(Q.page-1));
 $('nextPage').addEventListener('click',()=>goPage(Q.page+1));
+$('mqMore').addEventListener('click',e=>{ e.stopPropagation(); const m=$('moreMenu'); m.hidden=!m.hidden; });
+document.addEventListener('click',e=>{ const m=$('moreMenu'); if(!m||m.hidden) return; if(!m.contains(e.target)&&e.target!==$('mqMore')) m.hidden=true; });
+$('moreMenu').addEventListener('click',()=>{ $('moreMenu').hidden=true; });
 $('pageInput').addEventListener('change',e=>{ const v=parseInt(e.target.value,10); if(v>=1&&v<=604) goPage(v); });
 
 
