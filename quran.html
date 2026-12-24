@@ -878,8 +878,8 @@ const REC={
  sudais:{id:3,name:'السديس'},
  minshawy:{id:9,name:'المنشاوي'},
  basit:{id:2,name:'عبد الباسط'},
- maher:{srv:'https://cdn.mp3quran.net/audio/maher-muaiqly/r3/',name:'ماهر المعيقلي'},
- qatami:{srv:'https://cdn.mp3quran.net/audio/nasser-qatami/r1/',name:'ناصر القطامي'}
+ maher:{ayah:'https://everyayah.com/data/MaherAlMuaiqly128kbps/',name:'ماهر المعيقلي'},
+ qatami:{ayah:'https://everyayah.com/data/Nasser_Alqatami_128kbps/',name:'ناصر القطامي'}
 };
 const AUDIO_CACHE='azkari-quran-audio';
 const META_CACHE='azkari-quran-meta';
@@ -896,6 +896,8 @@ let wakeLock=null;
 async function keepAwake(){ try{ if('wakeLock' in navigator && !wakeLock){ wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>{wakeLock=null;}); } }catch(e){ wakeLock=null; } }
 function releaseWake(){ try{ if(wakeLock){ wakeLock.release(); wakeLock=null; } }catch(e){} }
 
+const ayahMode=()=>!!REC[reciter].ayah;
+const ayahUrl=(s2,a2)=>REC[reciter].ayah+String(s2).padStart(3,'0')+String(a2).padStart(3,'0')+'.mp3';
 function metaKey(surah){ return './meta/'+(REC[reciter].id||reciter)+'/'+surah+'.json'; }
 async function getMeta(surah){
  const cache=await caches.open(META_CACHE);
@@ -903,11 +905,7 @@ async function getMeta(surah){
  let hit=null;
  try{ hit=await cache.match(key); }catch(e){}
  if(hit){ try{ const m=await hit.json(); if(m && m.timings && m.timings[0] && !Array.isArray(m.timings[0])) m.timings=m.timings.map(v=>[v.timestamp_from,v.timestamp_to]); return m; }catch(e){} }
- if(REC[reciter].srv){
-  const data={url:REC[reciter].srv+String(surah).padStart(3,'0')+'.mp3',duration:0,timings:[],size:0};
-  try{ await cache.put(key,new Response(JSON.stringify(data),{headers:{'content-type':'application/json'}})); }catch(e){}
-  return data;
- }
+ if(REC[reciter].ayah) return {url:'',duration:0,timings:[],size:0};
  const r=await fetch('https://api.qurancdn.com/api/qdc/audio/reciters/'+REC[reciter].id+'/audio_files?chapter='+surah+'&segments=true');
  const d=await r.json();
  const f=(d.audio_files||[])[0];
@@ -923,6 +921,7 @@ async function loadSurah(surah){
  const meta=await getMeta(surah);
  timings=meta.timings;
  curSurah=surah;
+ if(REC[reciter].ayah){ return; }
  let src=meta.url, off=false;
  try{
   const cache=await caches.open(AUDIO_CACHE);
@@ -938,6 +937,12 @@ audioEl.addEventListener('loadedmetadata',()=>{
  if(pendingSeek!=null){ try{ audioEl.currentTime=pendingSeek; }catch(e){} pendingSeek=null; }
 });
 function seekAyahNum(a){
+ if(REC[reciter].ayah){
+  if(!curSurah) return;
+  audioEl.dataset.offline='';
+  audioEl.src=ayahUrl(curSurah,a);
+  return;
+ }
  if(!timings) return;
  const t=timings[a-1]; if(!t) return;
  const sec=Math.max(0,t[0]/1000);
@@ -1004,6 +1009,13 @@ audioEl.addEventListener('timeupdate',()=>{
  }
 });
 audioEl.addEventListener('ended',()=>{
+ if(REC[reciter].ayah){
+  if(perLeft>1){ perLeft--; seekAyahNum(locate(playingG).a); audioEl.play().catch(()=>{}); return; }
+  perLeft=perA;
+  if(playingG<rangeEnd){ const n=playingG+1; playingG=n; markPlaying(n); updateMediaSession(n); showPlayer(); seekAyahNum(locate(n).a); audioEl.play().catch(()=>{}); return; }
+  if(rangeLeft>1){ rangeLeft--; playingG=rangeStart; seekAyahNum(locate(rangeStart).a); audioEl.play().catch(()=>{}); markPlaying(rangeStart); return; }
+  audioEl.pause(); toast('خلص اللوح'); return;
+ }
  if(autoNext && curSurah<114){ playRange(Q.starts[curSurah], Q.starts[curSurah]+Q.data.s[curSurah].count-1, perA, 1); return; }
  audioEl.pause(); showPlayer();
 });
@@ -1012,7 +1024,7 @@ audioEl.addEventListener('pause',()=>{ if(!$('player').hidden) $('pPlay').textCo
 
 $('pPlay').addEventListener('click',()=>{
  if(audioEl.paused){
-  if(rangeStart){ if(Math.abs(audioEl.currentTime*1000-(timings?timings[locate(playingG).a-1][0]:0))>1500) seekGlobal(playingG); audioEl.play().catch(()=>{}); }
+  if(rangeStart){ if(!REC[reciter].ayah){ const tt=(timings&&timings[locate(playingG).a-1])?timings[locate(playingG).a-1][0]:0; if(Math.abs(audioEl.currentTime*1000-tt)>1500) seekGlobal(playingG); } audioEl.play().catch(()=>{}); }
   else playOne(1);
  } else audioEl.pause();
 });
