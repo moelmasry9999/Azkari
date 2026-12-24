@@ -425,7 +425,7 @@ function fitPage(el){
   let sum=0; for(const c of l.children) sum+=c.getBoundingClientRect().width;
   const avail=l.getBoundingClientRect().width;
   if(!avail) return;
-  if(sum<avail*0.78){ l.style.justifyContent='center'; l.style.gap='0.35em'; }
+  if(sum<avail*0.55){ l.style.justifyContent='center'; l.style.gap='0.35em'; }
   else { l.style.justifyContent='space-between'; l.style.gap='0'; }
  });
 }
