@@ -578,7 +578,8 @@ let quality=localStorage.getItem('azkari_q_quality')||'128';
 function recFolder(rec){ return (quality==='64'?RECITERS64:RECITERS)[rec]||RECITERS[rec]; }
 let reciter=localStorage.getItem('azkari_reciter')||'alafasy';
 if(!RECITERS[reciter]) reciter='alafasy';
-const audioEl=new Audio(); audioEl.preload='auto';
+const audioEl=new Audio(); audioEl.preload='auto'; audioEl.setAttribute('playsinline',''); audioEl.setAttribute('webkit-playsinline','');
+try{ audioEl.style.display='none'; document.body.appendChild(audioEl); }catch(e){}
 const preloadPool=new Map();
 function prefetchAyah(g){
  if(!g||g<1||g>Q.total) return;
@@ -598,31 +599,43 @@ function audioUrl(g){
 function clearPlaying(){ document.querySelectorAll('.ay.playing').forEach(el=>el.classList.remove('playing')); }
 function labelOf(g){ const loc=locate(g); return (audioEl.dataset.offline==='1'?'⬇️ ':'')+Q.data.s[loc.s].plain+' · '+ar(loc.a)+(perA>1?' ×'+ar(perA):'')+(seq.length>1?' · '+ar(seqI+1)+'/'+ar(seq.length):''); }
 function showPlayer(){ $('player').hidden=false; $('pLabel').textContent=labelOf(playingG||1); $('pPlay').textContent=audioEl.paused?'▶':'⏸'; }
-async function playOne(g){
- g=Math.max(1,Math.min(Q.total,g));
- playingG=g;
- /* لو الآية متحمّلة أوفلاين نشغّلها من الكاش مباشرة (تشتغل من غير نت) */
+let pendingBlob=null;
+async function prepareBlob(g){
+ if(!g||g<1||g>Q.total) return;
  const u=audioUrl(g);
  try{
   const cache=await caches.open(AUDIO_CACHE);
   const hit=await cache.match(u);
-  if(hit){
-   const blob=await hit.blob();
-   if(blob && blob.size>1000){ audioEl.src=URL.createObjectURL(blob); audioEl.dataset.offline='1'; }
-   else { audioEl.src=u; audioEl.dataset.offline=''; }
-  } else { audioEl.src=u; audioEl.dataset.offline=''; }
- }catch(e){ audioEl.src=u; audioEl.dataset.offline=''; }
+  if(!hit) return;
+  const blob=await hit.blob();
+  if(blob && blob.size>1000) pendingBlob={g:g,url:URL.createObjectURL(blob)};
+ }catch(e){}
+}
+function startAudio(g){
+ if(pendingBlob && pendingBlob.g===g){ audioEl.src=pendingBlob.url; audioEl.dataset.offline='1'; }
+ else { audioEl.src=audioUrl(g); audioEl.dataset.offline=''; }
+ /* التشغيل فورًا وبدون await، عشان الصوت ميفصلش لو الشاشة مقفولة */
  audioEl.play().catch(()=>{});
+}
+function playOne(g){
+ g=Math.max(1,Math.min(Q.total,g));
+ playingG=g;
+ startAudio(g);
  prefetchAyah(seq[seqI+1]); prefetchAyah(seq[seqI+2]);
+ prepareBlob(seq[seqI+1]);
  keepAwake(); updateMediaSession(g);
  showPlayer();
+ /* بعد كده نجهّز العرض (مش مهم لو اتأخر) */
  const page=Q.data.page[g-1];
  const el=document.querySelector('.pg[data-p="'+page+'"]');
- if(el && !el.dataset.done) await renderPageEl(el);
- const target=document.getElementById('g'+g);
- if(target) target.scrollIntoView({block:'center',behavior:'smooth'});
- clearPlaying();
- if(target) target.classList.add('playing');
+ const mark=()=>{
+  const target=document.getElementById('g'+g);
+  if(target) target.scrollIntoView({block:'center',behavior:'smooth'});
+  clearPlaying();
+  if(target) target.classList.add('playing');
+ };
+ if(el && !el.dataset.done){ renderPageEl(el).then(mark).catch(()=>{}); }
+ else mark();
 }
 function startSeq(list,per,times){
  if(!list || !list.length) return;
@@ -855,7 +868,11 @@ function releaseWake(){
  try{ if(wakeLock){ wakeLock.release(); wakeLock=null; } }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{
- if(document.visibilityState==='visible' && playingG && !audioEl.paused) keepAwake();
+ if(document.visibilityState==='visible'){
+  if(playingG && !audioEl.paused) keepAwake();
+  /* لو النظام وقف التشغيل وهو مقفول، نكمّل لما نرجع */
+  if(playingG && audioEl.paused) audioEl.play().catch(()=>{});
+ }
 });
 function updateMediaSession(g){
  if(!('mediaSession' in navigator)) return;
