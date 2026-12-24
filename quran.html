@@ -257,6 +257,7 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
 
 <div class="sheet" id="sheetDl"><div class="bg" data-close="1"></div><div class="panel">
  <h3>تحميل التلاوة<button type="button" data-close="1">إغلاق</button></h3>
+ <p id="dlWho" style="font-size:13px;color:#26402f;margin:0 2px 10px;font-weight:700"></p>
  <div class="word-row"><span>القارئ</span><select id="dlReciter">
   <option value="alafasy">العفاسي</option>
   <option value="maher">ماهر المعيقلي</option>
@@ -758,7 +759,10 @@ function fillDlSurahs(){
  $('dlSurah').innerHTML=Q.data.s.map((s,i)=>'<option value="'+(i+1)+'">'+ar(i+1)+' · '+s.plain+' ('+ar(s.count)+' آية)</option>').join('');
 }
 $('openDl').addEventListener('click',()=>{ fillDlSurahs(); openSheet('sheetDl'); renderDlList(); });
-$('dlReciter').addEventListener('change',()=>{ if($('dlReciter').value) localStorage.setItem('azkari_reciter',$('dlReciter').value); renderDlList(); });
+$('dlReciter').addEventListener('change',()=>{
+ if($('dlReciter').value) localStorage.setItem('azkari_reciter',$('dlReciter').value);
+ dlStatus={}; renderDlList();
+});
 $('dlStart').addEventListener('click',async ()=>{
  if(dlBusy) return;
  const idx=+$('dlSurah').value-1, rec=$('dlReciter').value;
@@ -784,6 +788,11 @@ $('dlClear').addEventListener('click',async ()=>{
 
 
 /* الجودة والمساحة */
+function refreshWho(){
+ const el=$('dlWho'); if(!el) return;
+ const n=REC_NAMES[$('dlReciter').value]||'';
+ el.textContent='بتنزّل تلاوة: '+n+' · جودة '+(quality==='64'?'٦٤':'١٢٨')+' — القايمة دي بتاعة الشيخ ده بس';
+}
 function refreshSpace(){
  const box=$('dlSpace'); if(!box) return;
  if(navigator.storage && navigator.storage.estimate){
@@ -796,6 +805,7 @@ function refreshSpace(){
 $('dlQuality').value=quality;
 $('dlQuality').addEventListener('change',e=>{
  quality=e.target.value; localStorage.setItem('azkari_q_quality',quality);
+ dlStatus={};
  if(typeof renderDlList==='function') renderDlList();
 });
 $('openDl').addEventListener('click',()=>{ refreshSpace(); $('dlQuality').value=quality; },true);
@@ -840,7 +850,7 @@ $('dlAll').addEventListener('click',async ()=>{
   $('dlFill').style.width=Math.round(i/Q.data.s.length*100)+'%';
   $('dlInfo').textContent='القرآن كله: سورة '+ar(i+1)+' من ١١٤ — '+Q.data.s[i].plain;
   try{
-   dlStatus[i]='busy'; renderDlList();
+   dlStatus[dlKey(i)]='busy'; renderDlList();
    const r=await downloadSurahAt(i, rec);
    totalFailed+=r.failed;
    if(r.failed===0 && r.done===r.total){ surahsDone++; dlStatus[i]='done'; }
@@ -899,16 +909,19 @@ if('mediaSession' in navigator){
 
 /* ===== قائمة السور وحالة التحميل ===== */
 let dlStatus={};
+function dlKey(i){ return ($('dlReciter').value||'')+'|'+quality+'|'+i; }
+const REC_NAMES={alafasy:'العفاسي',maher:'ماهر المعيقلي',husary:'الحصري',basit:'عبد الباسط',minshawy:'المنشاوي',sudais:'السديس'};
 async function renderDlList(){
  const box=$('dlList');
  if(!box || !Q.data) return;
+ refreshWho();
  const rec=$('dlReciter').value;
  const base='https://everyayah.com/data/'+recFolder(rec)+'/';
  /* نرسم القايمة فورًا، وبعدين نحدّث حالة كل سورة من الكاش */
  const rows=[];
  for(let i=0;i<Q.data.s.length;i++){
   const s=Q.data.s[i];
-  const st=dlStatus[i]||'';
+  const st=dlStatus[dlKey(i)]||'';
   rows.push('<div class="row '+(st==='done'?'done':(st==='busy'?'busy':''))+'" data-i="'+i+'">'+
    '<div class="fill"></div><span class="nm">'+ar(i+1)+' · '+s.plain+'</span>'+
    '<span class="st">'+(st==='done'?'✅ محمّلة':(st==='busy'?'… جاري':(st==='part'?'◐ ناقصة':'⬇️ نزّلها')))+'</span></div>');
@@ -917,7 +930,7 @@ async function renderDlList(){
  let cache=null;
  try{ cache=await caches.open(AUDIO_CACHE); }catch(e){ return; }
  for(let i=0;i<Q.data.s.length;i++){
-  if(dlStatus[i]) continue;
+  if(dlStatus[dlKey(i)]) continue;
   const s=Q.data.s[i], ss=String(i+1).padStart(3,'0');
   try{
    const a=await cache.match(base+ss+'001.mp3');
@@ -950,7 +963,7 @@ $('dlList').addEventListener('click',async e=>{
  };
  const r=await downloadSurahAt(i, $('dlReciter').value, onProg);
  const ok=(r.failed===0&&r.done===r.total);
- dlStatus[i]=ok?'done':'part';
+ dlStatus[dlKey(i)]=ok?'done':'part';
  row.classList.remove('busy');
  row.classList.toggle('done', ok);
  fill.style.width=ok?'100%':Math.round(r.done/r.total*100)+'%';
