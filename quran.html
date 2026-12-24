@@ -48,6 +48,7 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 .pg-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start}
 .pg-text{width:100%}
 body.hmode .pg{aspect-ratio:auto;max-width:none;display:block}
+.pg-band span:first-child{cursor:pointer;text-decoration:underline dotted #f7e9b6}
 .pg-band{display:flex;justify-content:space-between;align-items:center;gap:8px;background:linear-gradient(135deg,#123b2b,#2d6f4c);color:#f7e9b6;font-size:11px;font-weight:700;padding:5px 11px;border-radius:5px 5px 0 0}
 .pg-body{padding:13px 12px 10px}
 .surah-head{margin:0;padding:5px 9px;text-align:center;background:linear-gradient(90deg,#f3eccd,#fbf6e3,#f3eccd);border:1px solid var(--gold);border-radius:4px;font-family:"Amiri Quran",serif;font-size:19px;color:#123b2b;box-shadow:inset 0 0 0 2px #fffdf5,inset 0 0 0 3px #d9c37a}
@@ -255,6 +256,16 @@ body.dark .ayah-actions button.pri{background:#287451;color:#fff}
  <h3>بحث في المصحف<button type="button" data-close="1">إغلاق</button></h3>
  <input type="search" id="searchInput" placeholder="اكتب كلمة أو جزء من آية" enterkeyhint="search">
  <div class="list" id="searchResults"></div>
+</div></div>
+
+<div class="sheet" id="sheetSurah"><div class="bg" data-close="1"></div><div class="panel">
+ <h3><span id="surahTitle">سورة</span><button type="button" data-close="1">إغلاق</button></h3>
+ <div class="ref" id="surahMeta"></div>
+ <div class="tafsir" id="surahAbout">…</div>
+ <div class="ayah-actions">
+  <button type="button" class="pri" id="btnPlaySurah">▶️ قراءة السورة</button>
+  <button type="button" id="btnGotoSurah">📖 افتح أول صفحة</button>
+ </div>
 </div></div>
 
 <div class="sheet" id="sheetAyah"><div class="bg" data-close="1"></div><div class="panel">
@@ -827,9 +838,39 @@ async function openAyah(g){
  try{ const t=await loadTafsir(); $('ayahTafsir').textContent=t.t[loc.s][loc.a-1]||'مفيش تفسير متاح للآية دي.'; }
  catch(err){ $('ayahTafsir').textContent='تعذر تحميل التفسير. اتأكد من النت وجرب تاني.'; }
 }
+let curSurahSheet=0;
+async function openSurahSheet(s2){
+ curSurahSheet=s2;
+ const d=Q.data.s[s2-1]; if(!d) return;
+ const first=Q.starts[s2-1];
+ $('surahTitle').textContent='سورة '+d.plain;
+ $('surahMeta').textContent=(d.rev==='Meccan'?'مكية':'مدنية')+' · '+ar(d.count)+' آية · تبدأ صفحة '+ar(Q.data.page[first-1])+' · الجزء '+ar(Q.data.juz[first-1]);
+ $('surahAbout').textContent='جارٍ تحميل التعريف…';
+ openSheet('sheetSurah');
+ try{
+  const t=await loadTafsir();
+  let txt=((t.t[s2-1]||[])[0]||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+  if(txt.length>460) txt=txt.slice(0,460).replace(/[^.؟!]*$/,'').trim()+'…';
+  $('surahAbout').textContent=txt||'مفيش تعريف متاح للسورة دي.';
+ }catch(e){ $('surahAbout').textContent='تعذر تحميل التعريف.'; }
+}
+$('btnPlaySurah').addEventListener('click',()=>{ closeSheets(); if(curSurahSheet) playOne(Q.starts[curSurahSheet-1]); });
+$('btnGotoSurah').addEventListener('click',()=>{ closeSheets(); if(curSurahSheet) goPage(Q.data.page[Q.starts[curSurahSheet-1]-1]); });
+
 $('mqScroll').addEventListener('click',e=>{
- const el=e.target.closest('.ay'); if(!el) return;
- openAyah(+el.dataset.g);
+ const el=e.target.closest('.ay');
+ if(el){ openAyah(+el.dataset.g); return; }
+ const head=e.target.closest('.surah-head'), band=e.target.closest('.pg-band');
+ if(head||band){
+  const pg=e.target.closest('.pg'); if(!pg) return;
+  const gs=Q.pageFirst[+pg.dataset.p]; if(!gs) return;
+  let s2=locate(gs).s+1;
+  if(head){
+   const t=head.textContent.replace('سورة','').trim();
+   const i=Q.data.s.findIndex(x=>x.plain===t); if(i>=0) s2=i+1;
+  }
+  openSurahSheet(s2);
+ }
 });
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),1800); }
 async function copyText(txt){
@@ -980,7 +1021,7 @@ async function playRange(startG,endG,per,times){
  audioEl.play().catch(()=>{});
  keepAwake(); updateMediaSession(startG); showPlayer(); markPlaying(startG);
 }
-async function playOne(g){ await playRange(g,g,repeatTimes,1); }
+async function playOne(g){ const loc=locate(g); await playRange(g, Q.starts[loc.s]+Q.data.s[loc.s].count-1, repeatTimes, 1); autoNext=true; }
 async function playFrom(g){ await playRange(g, Q.starts[locate(g).s]+Q.data.s[locate(g).s].count-1, repeatTimes,1); }
 
 audioEl.addEventListener('timeupdate',()=>{
@@ -994,6 +1035,7 @@ audioEl.addEventListener('timeupdate',()=>{
   perLeft=perA;
   if(playingG>=rangeEnd){
    if(rangeLeft>1){ rangeLeft--; seekGlobal(rangeStart); return; }
+   if(autoNext) return; /* نسيبه يخلص السورة ونكمّل اللي بعدها */
    audioEl.pause(); toast('خلص اللوح'); return;
   }
   const next=playingG+1;
@@ -1014,9 +1056,14 @@ audioEl.addEventListener('ended',()=>{
   perLeft=perA;
   if(playingG<rangeEnd){ const n=playingG+1; playingG=n; markPlaying(n); updateMediaSession(n); showPlayer(); seekAyahNum(locate(n).a); audioEl.play().catch(()=>{}); return; }
   if(rangeLeft>1){ rangeLeft--; playingG=rangeStart; seekAyahNum(locate(rangeStart).a); audioEl.play().catch(()=>{}); markPlaying(rangeStart); return; }
+  if(autoNext && playingG<Q.total){
+   const n=playingG+1; const ns=locate(n).s+1; if(ns!==curSurah) curSurah=ns;
+   playingG=n; markPlaying(n); updateMediaSession(n); showPlayer();
+   seekAyahNum(locate(n).a); audioEl.play().catch(()=>{}); return;
+  }
   audioEl.pause(); toast('خلص اللوح'); return;
  }
- if(autoNext && curSurah<114){ playRange(Q.starts[curSurah], Q.starts[curSurah]+Q.data.s[curSurah].count-1, perA, 1); return; }
+ if(autoNext && curSurah<114){ playRange(Q.starts[curSurah], Q.starts[curSurah]+Q.data.s[curSurah].count-1, perA, 1).then(()=>{autoNext=true;}); return; }
  audioEl.pause(); showPlayer();
 });
 audioEl.addEventListener('play',()=>{ $('pPlay').textContent='⏸'; keepAwake(); });
