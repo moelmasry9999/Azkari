@@ -48,10 +48,10 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 .ln{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;height:calc(var(--mushaf-size) * 2.1);line-height:1.35}
 .ln>span{flex:0 0 auto;white-space:nowrap}
 .ln-head,.ln-bas{justify-content:center}
-.ln .surah-head{margin:0;padding:3px 9px;width:100%;font-size:calc(var(--mushaf-size)*.7);background:linear-gradient(90deg,#f3eccd,#fbf6e3,#f3eccd);border-radius:3px}
+.ln .surah-head{margin:0;padding:3px 9px;width:100%;font-family:"Amiri Quran",serif;font-size:calc(var(--mushaf-size)*.72);background:linear-gradient(90deg,#f3eccd,#fbf6e3,#f3eccd);border-radius:3px}
 .ln .surah-head::before{content:'❁  '}
 .ln .surah-head::after{content:'  ❁'}
-.ln .basmala{margin:0;font-size:calc(var(--mushaf-size)*.78)}
+.ln .basmala{margin:0;font-size:calc(var(--mushaf-size)*.9);font-family:"Amiri Quran",serif}
 body.dark .ln-head .surah-head{background:linear-gradient(90deg,#1d3a28,#254a33,#1d3a28);color:#f2d88c}
 .ay{cursor:pointer;border-radius:4px;transition:background .12s}
 .ay:active{background:#f0e6c166}
@@ -137,6 +137,8 @@ body.dark .player{background:#16281cf2}
 .sheet h3{margin:0 0 10px;font-size:17px;color:#123b2b;display:flex;justify-content:space-between;align-items:center}
 .sheet h3 button{border:0;background:#eef3ec;border-radius:9px;padding:6px 11px;font:700 13px Cairo,sans-serif;cursor:pointer}
 .sheet input[type=search]{width:100%;padding:11px;border:1px solid #cfe0d2;border-radius:11px;font:15px Cairo,sans-serif;margin-bottom:8px}
+#sheetSearch .panel{top:0;bottom:auto;height:100%;max-height:100%;border-radius:0;overflow:hidden;display:flex;flex-direction:column;padding-top:calc(14px + env(safe-area-inset-top))}
+#sheetSearch .list{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 .list{display:grid;gap:6px}
 .list button{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #e3ece1;border-radius:11px;background:#fbfdfa;padding:10px 12px;font:600 15px Cairo,sans-serif;color:#1f3a2b;cursor:pointer;text-align:right}
 .list button:active{background:#eef5ec}
@@ -566,8 +568,8 @@ function fitSheets(){
 }
 if(window.visualViewport){ window.visualViewport.addEventListener('resize',fitSheets); window.visualViewport.addEventListener('scroll',fitSheets); }
 window.addEventListener('resize',fitSheets);
-function openSheet(id){ fitSheets(); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); $(id).classList.add('open'); }
-function closeSheets(){ document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); }
+function openSheet(id){ fitSheets(); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); $(id).classList.add('open'); document.body.style.overflow='hidden'; }
+function closeSheets(){ document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); document.body.style.overflow=''; }
 document.addEventListener('click',e=>{ if(e.target.dataset && e.target.dataset.close) closeSheets(); });
 
 function buildSurahList(){
@@ -596,7 +598,19 @@ function buildJuzList(){
 $('openJuz').addEventListener('click',()=>openSheet('sheetJuz'));
 
 /* ===== بحث ===== */
-const norm=s=>String(s||'').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08E1]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/\s+/g,' ').trim();
+const MARKS=/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08E1\u0640\u0653-\u0655]/g;
+const clean=s=>String(s||'').replace(/<[^>]*>/g,' ').replace(MARKS,'')
+ .replace(/[أإآٱٲٳ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ء/g,'')
+ .replace(/\s+/g,' ').trim();
+const norm=s=>clean(s);
+const normMadd=s=>clean(String(s||'').replace(/\u0670/g,'ا'));
+const skel=s=>clean(s).replace(/[اوي]/g,'');
+function matchAyah(txt,q){
+ const qb=norm(q), qa=normMadd(q), qs=skel(q), t=String(txt||'');
+ if(normMadd(t).includes(qa)||norm(t).includes(qb)) return true;
+ if(qs.length>=3 && skel(t).includes(qs)) return true;
+ return false;
+}
 let searchTimer=null;
 $('openSearch').addEventListener('click',()=>{ openSheet('sheetSearch'); setTimeout(()=>$('searchInput').focus(),120); });
 $('searchInput').addEventListener('focus',()=>setTimeout(fitSheets,250));
@@ -608,11 +622,11 @@ function runSearch(raw){
  for(let i=0;i<Q.data.s.length && out.length<80;i++){
   const s=Q.data.s[i];
   for(let j=0;j<s.a.length;j++){
-   if(norm(s.a[j]).includes(q)){ out.push({g:Q.starts[i]+j,s:s.plain,a:j+1,t:s.a[j]}); if(out.length>=80) break; }
+   if(matchAyah(s.a[j],raw)){ out.push({g:Q.starts[i]+j,s:s.plain,a:j+1,t:s.a[j]}); if(out.length>=80) break; }
   }
  }
  box.innerHTML=out.length?out.map(r=>'<button type="button" class="result" data-g="'+r.g+'"><div class="txt">'+r.t+'</div><div class="meta">'+r.s+' · آية '+ar(r.a)+' · صفحة '+ar(Q.data.page[r.g-1])+'</div></button>').join(''):'<div class="empty">مفيش نتيجة. جرّب كلمة تانية.</div>';
- $('sheetSearch').querySelector('.panel').scrollTop=0;
+ const sc=$('sheetSearch').querySelector('.list'); if(sc) sc.scrollTop=0;
 }
 $('searchResults').addEventListener('click',e=>{
  const b=e.target.closest('button[data-g]'); if(!b) return;
