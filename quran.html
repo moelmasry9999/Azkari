@@ -45,6 +45,8 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 .surah-head{margin:0;padding:5px 9px;text-align:center;background:linear-gradient(90deg,#f3eccd,#fbf6e3,#f3eccd);border:1px solid var(--gold);border-radius:4px;font-family:"Amiri Quran",serif;font-size:19px;color:#123b2b;box-shadow:inset 0 0 0 2px #fffdf5,inset 0 0 0 3px #d9c37a}
 .basmala{text-align:center;font-family:"Amiri Quran",serif;font-size:calc(var(--mushaf-size)*.82);color:#123b2b;margin:2px 0 8px}
 .pg-text{font-family:"Amiri Quran",serif;font-size:var(--mushaf-size);color:#17301f;display:flex;flex-direction:column;gap:0}
+.pg-text{width:100%;max-width:100%;box-sizing:border-box}
+.pg-text .ln{width:100%;max-width:100%;box-sizing:border-box}
 .ln{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;height:calc(var(--mushaf-size) * 2.1);line-height:1.35}
 .ln>span{flex:0 0 auto;white-space:nowrap}
 .ln-head,.ln-bas{justify-content:center}
@@ -400,18 +402,48 @@ function fitPage(el){
  const lines=[...box.querySelectorAll('.ln')];
  const base=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mushaf-size'))||24;
  let size=base; box.style.fontSize=size+'px';
- const over=()=>lines.some(l=>{
-  const r=l.getBoundingClientRect();
-  if(!r.width) return false;
-  for(const c of l.children){
-   const cr=c.getBoundingClientRect();
-   if(cr.left<r.left-1.5||cr.right>r.right+1.5) return true;
+ const over=()=>{
+  const br=box.getBoundingClientRect();
+  if(!br.width) return false;
+  for(const l of lines){
+   const r=l.getBoundingClientRect();
+   if(r.width && (r.left<br.left-1.5||r.right>br.right+1.5)) return true;
+   for(const c of l.children){
+    const cr=c.getBoundingClientRect();
+    if(cr.left<br.left-1.5||cr.right>br.right+1.5) return true;
+   }
   }
   return false;
- });
+ };
  for(let i=0;i<24;i++){
   if(!over()) break;
   size*=0.96; if(size<7) break; box.style.fontSize=size+'px';
+ }
+ /* صفحة قصيرة (زي الفاتحة): نكبّر الخط ونوزّع السطور على طول الصفحة */
+ const filled=lines.filter(l=>l.children.length);
+ if(filled.length && filled.length<15){
+  const body=el.querySelector('.pg-body');
+  const avail=(body?body.getBoundingClientRect().height:el.getBoundingClientRect().height)-16;
+  const baseSize=size;
+  for(let i=0;i<18;i++){
+   if(size>=baseSize*1.85) break;
+   const prev=size;
+   size*=1.05; box.style.fontSize=size+'px';
+   filled.forEach(l=>{ l.style.height=(size*2.1)+'px'; });
+   if(over()){ size=prev; box.style.fontSize=size+'px'; filled.forEach(l=>{ l.style.height=(size*2.1)+'px'; }); break; }
+  }
+  if(avail>0){
+   const used=filled.length*size*2.1;
+   const want=Math.min(size*2.9,(avail-used>0?avail:used)/filled.length);
+   if(want>size*2.1) filled.forEach(l=>{ l.style.height=want+'px'; });
+   /* لو لسه طالعة برة الصفحة، قلّل المسافات بنسبة */
+   for(let k=0;k<3;k++){
+    const h=box.scrollHeight;
+    if(!(h>avail+4)) break;
+    const f=Math.max(0.55,avail/h);
+    filled.forEach(l=>{ l.style.height=Math.max(size*2.1,parseFloat(l.style.height||size*2.1)*f)+'px'; });
+   }
+  }
  }
  /* لو الصفحة أطول من الشاشة (وضع التقليب الأفقي): صغّر لحد ما تدخل */
  const tooTall=()=>{ const pr=el.getBoundingClientRect(); const br=box.getBoundingClientRect(); if(!pr.height) return false; return br.bottom>pr.bottom-6; };
