@@ -48,7 +48,7 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 .pg-text{width:100%}
 body.hmode .pg{aspect-ratio:auto;max-width:none;display:block}
 .pg-band{display:flex;justify-content:space-between;align-items:center;gap:8px;background:linear-gradient(135deg,#123b2b,#2d6f4c);color:#f7e9b6;font-size:11px;font-weight:700;padding:5px 11px;border-radius:5px 5px 0 0}
-.pg-body{padding:8px 4px 4px}
+.pg-body{padding:13px 12px 10px}
 .surah-head{margin:0;padding:5px 9px;text-align:center;background:linear-gradient(90deg,#f3eccd,#fbf6e3,#f3eccd);border:1px solid var(--gold);border-radius:4px;font-family:"Amiri Quran",serif;font-size:19px;color:#123b2b;box-shadow:inset 0 0 0 2px #fffdf5,inset 0 0 0 3px #d9c37a}
 .basmala{text-align:center;font-family:"Amiri Quran",serif;font-size:calc(var(--mushaf-size)*.82);color:#123b2b;margin:2px 0 8px}
 .pg-text{font-family:"Amiri Quran",serif;font-size:var(--mushaf-size);color:#17301f;display:flex;flex-direction:column;gap:0}
@@ -206,7 +206,7 @@ body.dark .atext{background:#16281c;color:#f2d88c}
 body.dark .tafsir{background:#1a2d1f;border-color:#3d5a2a;color:#d6e5d9}
 body.dark .ayah-actions button{background:#1c3324;color:#cfe0d5}
 body.dark .ayah-actions button.pri{background:#287451;color:#fff}
-@media(max-width:420px){:root{--mushaf-size:19px}.pg-body{padding:8px 5px 4px}}
+@media(max-width:420px){:root{--mushaf-size:19px}.pg-body{padding:12px 11px 9px}}
 </style>
 </head>
 <body>
@@ -412,7 +412,7 @@ function fitQcf(el,box){
  const lines=[...box.querySelectorAll('.ln')];
  const filled=lines.filter(l=>l.children.length);
  if(!filled.length) return;
- const body=el.querySelector('.pg-body'), foot=el.querySelector('.pg-foot');
+ const body=el.querySelector('.pg-body');
  const bs=body?getComputedStyle(body):null;
  const availH=body?(body.clientHeight-parseFloat(bs.paddingTop)-parseFloat(bs.paddingBottom)):(el.clientHeight-40);
  const availW=box.clientWidth||300;
@@ -420,31 +420,28 @@ function fitQcf(el,box){
  const fatiha=(pageNo===1);
  lines.forEach(l=>{ if(!l.children.length){ l.style.display='none'; return; }
   l.style.display='';
-  l.style.lineHeight='1';
+  l.style.height='auto';
+  l.style.lineHeight='1.25';
   if(fatiha||l.children.length<=2){ l.style.justifyContent='center'; l.style.gap='0.28em'; }
   else { l.style.justifyContent='space-between'; l.style.gap='0'; }
  });
+ box.style.display='flex'; box.style.flexDirection='column'; box.style.gap='0';
  const natW=l=>{ let t=0; for(const c of l.children) t+=c.getBoundingClientRect().width; return t; };
- const n=filled.length;
+ const natH=()=>filled.reduce((a,l)=>a+l.getBoundingClientRect().height,0);
  /* ١) أكبر حجم خط يخلي أعرض سطر ياخد عرض الصفحة بالظبط */
- const probe=20;
- filled.forEach(l=>{ l.style.height='auto'; });
- box.style.fontSize=probe+'px';
+ const probe=20; box.style.fontSize=probe+'px';
  let maxW=0; for(const l of filled){ const w=natW(l); if(w>maxW) maxW=w; }
  let size = maxW>0 ? probe*availW/maxW : probe;
- /* ٢) السطور تتوزّع على طول الصفحة كلها: ارتفاع السطر = المتاح ÷ عدد السطور */
- const lineH=availH/n;
- const maxByH=lineH/1.22;
- if(size>maxByH) size=maxByH;
+ /* ٢) لو السطور أطول من الصفحة، صغّر لحد ما تدخل */
+ box.style.fontSize=size+'px';
+ for(let k=0;k<22;k++){ const sum=natH(); if(sum<=availH+0.5) break; size*=Math.max(0.92,availH/sum); box.style.fontSize=size+'px'; }
  if(size<5) size=5;
  box.style.fontSize=size+'px';
- filled.forEach(l=>{ l.style.height=lineH+'px'; });
- box.style.height=(lineH*n)+'px';
+ /* ٣) السطور تتوزّع على طول الصفحة: الأول فوق وآخر واحد فوق الخط بالظبط */
+ box.style.height=availH+'px';
+ box.style.justifyContent='space-between';
  /* السطر القصير يتوسّط زي الطبعة، والسطر المليان يتشد على العرض */
- filled.forEach(l=>{
-  const w=natW(l);
-  if(!fatiha && w < availW*0.78){ l.style.justifyContent='center'; l.style.gap='0.3em'; }
- });
+ filled.forEach(l=>{ if(!fatiha && natW(l) < availW*0.78){ l.style.justifyContent='center'; l.style.gap='0.3em'; } });
  box.dataset.qs=size;
 }
 function fitPage(el){
@@ -591,6 +588,7 @@ async function renderPageEl(el){
   '<div class="pg-foot"><span>صفحة '+ar(p)+'</span><span>'+nameTxt+'</span></div></div>';
  window.__renderPage=renderPageEl;
  fitPage(el);
+ if(qcf){ ensureQcfFont(p).then(()=>fitPage(el)).catch(()=>{}); }
  /* نجيب خطوط الصفحات اللي جنبها في الخلفية عشان التقليب يبقى سريع */
  setTimeout(()=>{ if(QCF_ON){ ensureQcfFont(p+1).catch(()=>{}); ensureQcfFont(p+2).catch(()=>{}); } },1200);
  requestAnimationFrame(()=>fitPage(el));
