@@ -59,6 +59,10 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 j{color:#00796b;font-weight:400}
 
 .dl-list{max-height:42vh;overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid #e3ece1;border-radius:12px;margin:0 0 12px}
+.dl-list .row{position:relative;overflow:hidden}
+.dl-list .row .fill{position:absolute;top:0;right:0;bottom:0;width:0;background:#d8efd6;transition:width .2s;z-index:0}
+.dl-list .row .nm,.dl-list .row .st{position:relative;z-index:1}
+body.dark .dl-list .row .fill{background:#1d4a2a}
 .dl-list .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-bottom:1px solid #eef2ec;font:600 13px Cairo,sans-serif;cursor:pointer}
 .dl-list .row:last-child{border-bottom:0}
 .dl-list .row .nm{flex:1;min-width:0}
@@ -784,7 +788,7 @@ $('dlQuality').addEventListener('change',e=>{
 $('openDl').addEventListener('click',()=>{ refreshSpace(); $('dlQuality').value=quality; },true);
 
 let dlBusy=false, dlCancel=false, dlStopReason='';
-async function downloadSurahAt(idx, rec){
+async function downloadSurahAt(idx, rec, onProgress){
  const s=Q.data.s[idx], total=s.count;
  const base='https://everyayah.com/data/'+recFolder(rec)+'/';
  const ss=String(idx+1).padStart(3,'0');
@@ -805,9 +809,8 @@ async function downloadSurahAt(idx, rec){
    if(e && (e.name==='QuotaExceededError' || String(e).indexOf('Quota')>-1)){ dlStopReason='المساحة خلصت'; dlCancel=true; break; }
   }
   done++;
-  if(done%3===0||done===total){
-   $('dlFill').style.width=Math.round(done/total*100)+'%';
-   $('dlInfo').textContent=s.plain+': '+ar(done)+' من '+ar(total)+' آية';
+  if(done%2===0||done===total){
+   if(onProgress) onProgress(done,total,failed);
   }
   if(streak>=8){ dlStopReason='النت قطع'; dlCancel=true; break; }
  }
@@ -890,7 +893,7 @@ async function renderDlList(){
   const s=Q.data.s[i];
   const st=dlStatus[i]||'';
   rows.push('<div class="row '+(st==='done'?'done':(st==='busy'?'busy':''))+'" data-i="'+i+'">'+
-   '<span class="nm">'+ar(i+1)+' · '+s.plain+'</span>'+
+   '<div class="fill"></div><span class="nm">'+ar(i+1)+' · '+s.plain+'</span>'+
    '<span class="st">'+(st==='done'?'✅ محمّلة':(st==='busy'?'… جاري':(st==='part'?'◐ ناقصة':'⬇️ نزّلها')))+'</span></div>');
  }
  box.innerHTML=rows.join('');
@@ -912,19 +915,33 @@ async function renderDlList(){
  }
 }
 $('dlList').addEventListener('click',async e=>{
- const row=e.target.closest('.row'); if(!row||dlBusy) return;
+ const row=e.target.closest('.row'); if(!row) return;
+ /* لو فيه تحميل شغال، الضغط على أي سورة = إيقاف */
+ if(dlBusy){ dlCancel=true; return; }
  const i=+row.dataset.i;
+ const total=Q.data.s[i].count;
  dlBusy=true; dlCancel=false; dlStopReason='';
  $('dlAll').disabled=true; $('dlStart').disabled=true; $('dlCancel').style.display='';
- dlStatus[i]='busy'; await renderDlList();
- $('dlInfo').textContent='بيتحمّل '+Q.data.s[i].plain+'…';
- const r=await downloadSurahAt(i, $('dlReciter').value);
+ dlStatus[i]='busy';
+ const fill=row.querySelector('.fill'), st=row.querySelector('.st');
+ row.classList.add('busy');
+ const onProg=(done,t,failed)=>{
+  const pct=Math.round(done/t*100);
+  fill.style.width=pct+'%';
+  st.textContent='⏹ '+ar(done)+'/'+ar(t)+' · '+ar(pct)+'%';
+  $('dlInfo').textContent=Q.data.s[i].plain+': '+ar(done)+' من '+ar(t)+' آية · '+ar(pct)+'٪';
+ };
+ const r=await downloadSurahAt(i, $('dlReciter').value, onProg);
  const ok=(r.failed===0&&r.done===r.total);
  dlStatus[i]=ok?'done':'part';
- $('dlInfo').textContent=ok?('خلصت '+Q.data.s[i].plain+' ✅'):(Q.data.s[i].plain+': ناقصة'+(dlStopReason?(' — '+dlStopReason):''));
+ row.classList.remove('busy');
+ row.classList.toggle('done', ok);
+ fill.style.width=ok?'100%':Math.round(r.done/r.total*100)+'%';
+ st.textContent=ok?('✅ '+ar(total)+' آية'):('◐ '+ar(r.done-r.failed)+'/'+ar(total)+(dlStopReason?(' · '+dlStopReason):''));
+ $('dlInfo').textContent=ok?('خلصت '+Q.data.s[i].plain+' — '+ar(total)+' آية ✅'):(Q.data.s[i].plain+': ناقصة'+(dlStopReason?(' — '+dlStopReason):''));
  $('dlFill').style.width='0%';
  $('dlAll').disabled=false; $('dlStart').disabled=false; $('dlCancel').style.display='none';
- dlBusy=false; await renderDlList(); refreshSpace();
+ dlBusy=false; refreshSpace();
 });
 
 /* ===== مزامنة ===== */
