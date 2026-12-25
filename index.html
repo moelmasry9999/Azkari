@@ -1573,6 +1573,7 @@ function renderPrayerTimesPanel(){
   <div class="action-row">
    <button onclick="useDeviceLocation()">📍 تحديد موقعي تلقائيًا</button>
    <button onclick="enablePrayerNotifications()">🔔 تفعيل إشعارات المتصفح</button>
+   <button onclick="enableRealPush()" id="pushBtn">📲 تشغيل الإشعارات (والموقع مقفول)</button>
   </div>
   <div class="action-row">
    <input id="prayerCityInput" placeholder="اكتب مدينتك، مثل: أبو حماد" value="${escapePrayerHtml(prayerCity)}">
@@ -1812,6 +1813,52 @@ function updateNextAdhanCountdown(times){
  if(nameEl)nameEl.textContent=next.name;
  if(clockEl)clockEl.textContent='موعد الأذان: '+next.target.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit',hour12:true});
  if(countEl)countEl.textContent=`${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')} متبقي`;
+}
+
+
+/* ===== إشعارات Web Push (تشتغل والموقع مقفول) ===== */
+const VAPID_PUBLIC = 'BD8YGXmIpuDD_JP4aiVJftZibXGdkReecrVLLmr1iVWftrxZKR6_0Lwz6Oj5PYNZS526gHTsUNzRXxt1m5bV-EM';
+const PUSH_ENDPOINT = ''; /* رابط الـWorker بعد ما ننشره */
+
+function vapidKeyToU8(base64String){
+  const pad = '='.repeat((4 - base64String.length % 4) % 4);
+  const b64 = (base64String + pad).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(b64);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+async function enableRealPush(){
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    alert('المتصفح ده مش بيدعم إشعارات الويب. على الآيفون لازم تضيف الموقع على الشاشة الرئيسية الأول.');
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { alert('لازم توافق على الإشعارات عشان توصلك.'); return; }
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKeyToU8(VAPID_PUBLIC) });
+  }
+  const json = sub.toJSON();
+  try { localStorage.setItem('azkari_push_sub', JSON.stringify(json)); } catch (e) {}
+  if (PUSH_ENDPOINT) {
+    try {
+      const r = await fetch(PUSH_ENDPOINT + '/subscribe', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sub: json, tz: 'Africa/Cairo', city: (typeof prayerCity !== 'undefined' ? prayerCity : '') })
+      });
+      if (!r.ok) throw new Error('bad status');
+    } catch (e) {
+      alert('تم تفعيل الإشعارات على الجهاز، بس ماقدرتش أسجلها على السيرفر. جرّب تاني بعد شوية.');
+      return;
+    }
+  }
+  const b = document.getElementById('pushBtn');
+  if (b) b.textContent = '✅ الإشعارات شغالة';
+  alert('تمام، الإشعارات اتفعلت.');
 }
 
 async function enablePrayerNotifications(){

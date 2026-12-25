@@ -1,4 +1,4 @@
-const CACHE_NAME = 'azkari-pwa-v93';
+const CACHE_NAME = 'azkari-pwa-v94';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -130,5 +130,38 @@ self.addEventListener('fetch', event => {
     } catch (error) {
       throw error;
     }
+  })());
+});
+
+/* ===== إشعارات Web Push ===== */
+self.addEventListener('push', event => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
+  const title = d.title || 'أذكاري';
+  const opts = {
+    body: d.body || 'وقت الأذكار',
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    dir: 'rtl',
+    lang: 'ar',
+    tag: d.tag || 'azkari-reminder',
+    renotify: true,
+    data: { url: d.url || './' }
+  };
+  event.waitUntil(self.registration.showNotification(title, opts));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil((async () => {
+    const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of list) {
+      if (c.url.indexOf(self.registration.scope) === 0 && 'focus' in c) {
+        try { await c.navigate(target); } catch (e) {}
+        return c.focus();
+      }
+    }
+    if (clients.openWindow) return clients.openWindow(target);
   })());
 });
