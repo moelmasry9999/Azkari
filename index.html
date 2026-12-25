@@ -1903,7 +1903,7 @@ async function enableRealPush(){
   }
   const b = document.getElementById('pushBtn');
   if (b) b.textContent = '✅ الإشعارات شغالة';
-  if (typeof refreshPushBanner === 'function') refreshPushBanner();
+  if (typeof syncPushState === 'function') syncPushState();
   alert('تمام، الإشعارات اتفعلت.');
 }
 
@@ -2029,16 +2029,15 @@ function pushBannerDismissedThisVisit(){
  try { return sessionStorage.getItem('azkari_push_banner_off') === '1'; } catch (e) { return false; }
 }
 
-async function refreshPushBanner(){
+function pushKeyB64(buf){
+ let s = '';
+ const b = new Uint8Array(buf);
+ for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+ return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function applyPushBanner(enabled){
  if (!pushBanner) return;
- let enabled = false;
- try {
-  if ('Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator && 'PushManager' in window) {
-   const reg = await navigator.serviceWorker.getRegistration();
-   const sub = reg ? await reg.pushManager.getSubscription() : null;
-   enabled = !!sub;
-  }
- } catch (e) { enabled = false; }
  if (pushBannerNote) {
   if ('Notification' in window && Notification.permission === 'denied') {
    pushBannerNote.textContent = 'الإشعارات مقفولة من إعدادات المتصفح — افتح إعدادات الموقع وفعّل الإشعارات.';
@@ -2053,7 +2052,7 @@ if (pushBannerBtn) pushBannerBtn.addEventListener('click', async () => {
  pushBannerBtn.disabled = true;
  try { await enableRealPush(); } catch (e) { console.warn('push enable:', e); }
  pushBannerBtn.disabled = false;
- refreshPushBanner();
+ syncPushState();
 });
 
 if (pushBannerClose) pushBannerClose.addEventListener('click', () => {
@@ -2061,10 +2060,142 @@ if (pushBannerClose) pushBannerClose.addEventListener('click', () => {
  if (pushBanner) pushBanner.hidden = true;
 });
 
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshPushBanner(); });
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refreshPushBanner);
-else refreshPushBanner();
-setTimeout(refreshPushBanner, 1500);
+/* حالة الإشعارات عند فتح الموقع: يستعيد حالة الزرار، ويعيد تسجيل الاشتراك عند السيرفر لو مش موجود */
+function withTimeout(promise, ms){
+ return Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(null), ms))]);
+}
+
+function pushSupported(){
+ return ('Notification' in window) && ('serviceWorker' in navigator) && ('PushManager' in window);
+}
+
+/* متصفح جوّه تطبيق (WebView) بيدعم الإشعارات بالاسم بس مش بيفعّلها فعلاً */
+function pushLooksLikeWebview(){
+ const ua = navigator.userAgent || '';
+ return /;\s*wv\)/i.test(ua) || /InstinctApp/i.test(ua) || /FBAN|FBAV|Instagram/i.test(ua);
+}
+
+function storedPushSub(){
+ try {
+  const raw = localStorage.getItem('azkari_push_sub');
+  if (!raw) return null;
+  const j = JSON.parse(raw);
+  return (j && j.endpoint) ? j : null;
+ } catch (e) { return null; }
+}
+
+function showPushDebug(info){
+ const lines = [
+  'صلاحية الإشعارات: ' + info.perm,
+  'Service Worker: ' + (info.sw ? 'موجود' : 'مش موجود'),
+  'PushManager: ' + (info.push ? 'موجود' : 'مش موجود'),
+  'داخل WebView: ' + (info.webview ? 'أيوه' : 'لأ'),
+  'التسجيل: ' + (info.reg ? 'موجود' : 'مش موجود'),
+  'الاشتراك: ' + (info.sub ? 'موجود (' + info.sub + '…)' : 'مش موجود'),
+  'سجل محلي: ' + (info.local ? 'موجود' : 'مش موجود'),
+  'مفتاح VAPID: ' + info.keyMatch,
+  'النتيجة: ' + (info.enabled ? 'هيخفي البانر' : 'هيظهر البانر')
+ ];
+ setTimeout(() => alert('تشخيص الإشعارات\n' + lines.join('\n')), 600);
+}
+
+async function syncPushState(){
+ const btn = document.getElementById('pushBtn');
+ const debug = /[?&]pushdebug=1\b/.test(location.search);
+ const info = {
+  perm: ('Notification' in window) ? Notification.permission : 'none',
+  sw: ('serviceWorker' in navigator),
+  push: ('PushManager' in window),
+  webview: pushLooksLikeWebview(),
+  reg: false,
+  sub: '',
+  local: false,
+  keyMatch: '—',
+  enabled: false
+ };
+
+ const setEnabled = (on) => {
+  info.enabled = !!on;
+  if (btn) btn.textContent = on ? '✅ الإشعارات شغالة' : '📲 تشغيل الإشعارات (والموقع مقفول)';
+  applyPushBanner(!!on);
+  if (debug) showPushDebug(info);
+ };
+
+ /* ١) متصفح مش بيدعم الإشعارات أو صفحة جوّه WebView: نخفي البانر خالص */
+ if (!pushSupported() || info.webview) {
+  info.keyMatch = 'متخطّى';
+  setEnabled(true);
+  return;
+ }
+
+ /* ٢) الإذن مش ممنوح: البانر يظهر فورًا */
+ if (info.perm !== 'granted') {
+  setEnabled(false);
+  return;
+ }
+
+ /* ٣) الإذن ممنوح: نشوف الاشتراك الحقيقي */
+ let sub = null;
+ try {
+  const reg = await withTimeout(navigator.serviceWorker.getRegistration(), 3000);
+  info.reg = !!reg;
+  if (reg) sub = await withTimeout(reg.pushManager.getSubscription(), 3000);
+ } catch (e) { sub = null; }
+ if (sub && sub.endpoint) info.sub = String(sub.endpoint).slice(0, 24);
+
+ /* ٤) مطابقة مفتاح VAPID (لو الاشتراك قديم بمفتاح تاني مش هينفع) */
+ let keyB64 = '';
+ if (PUSH_ENDPOINT) {
+  try {
+   const r = await withTimeout(fetch(PUSH_ENDPOINT + '/vapid', { cache: 'no-store' }), 4000);
+   if (r && r.ok) keyB64 = (await r.text()).trim();
+  } catch (e) {}
+ }
+ if (sub && keyB64 && sub.options && sub.options.applicationServerKey) {
+  let cur = '';
+  try { cur = pushKeyB64(sub.options.applicationServerKey); } catch (e) {}
+  info.keyMatch = (cur && cur === keyB64) ? 'متطابق' : 'مختلف';
+  if (cur && cur !== keyB64) { try { await sub.unsubscribe(); } catch (e) {} sub = null; }
+ } else if (sub) {
+  info.keyMatch = 'مش قادر أتحقق';
+ }
+
+ /* ٥) لو مفيش اشتراك حي، نعتمد على السجل المحلي كخطة تانية */
+ const local = storedPushSub();
+ info.local = !!local;
+ if (!sub && local) {
+  info.keyMatch = 'محلي';
+  if (PUSH_ENDPOINT) {
+   try {
+    await withTimeout(fetch(PUSH_ENDPOINT + '/subscribe', {
+     method: 'POST',
+     headers: { 'content-type': 'application/json' },
+     body: JSON.stringify({ sub: local, tz: 'Africa/Cairo', city: (typeof prayerCity !== 'undefined' ? prayerCity : '') })
+    }), 5000);
+   } catch (e) {}
+  }
+  setEnabled(true);
+  return;
+ }
+
+ /* ٦) اشتراك حي: نعيد تسجيله عند السيرفر بهدوء (مش بيبعت إشعار إلا لأول مرة) */
+ if (sub && PUSH_ENDPOINT) {
+  try {
+   await withTimeout(fetch(PUSH_ENDPOINT + '/subscribe', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sub: sub.toJSON(), tz: 'Africa/Cairo', city: (typeof prayerCity !== 'undefined' ? prayerCity : '') })
+   }), 5000);
+  } catch (e) {}
+ }
+
+ setEnabled(!!sub);
+}
+
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncPushState(); });
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncPushState);
+else syncPushState();
+setTimeout(syncPushState, 1500);
 
 // جدولة تذكيري الشروق والغروب أثناء بقاء التطبيق/الصفحة مفتوحة.
 // إشعارات الويب لا يمكن ضمانها بعد إغلاق المتصفح دون Push server أو تطبيق أصلي.
