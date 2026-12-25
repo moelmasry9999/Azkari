@@ -439,6 +439,65 @@ body.dark .tracker-note,body.dark .progress-info{color:#cfe0d5}
 .auth-card{background:white;color:#244333;width:min(100%,400px);padding:20px;border-radius:16px}
 .auth-card input{display:block;width:100%;margin:8px 0 14px;padding:11px;border:1px solid #ccd8ce;border-radius:9px;font:14px Cairo,sans-serif}
 .auth-card button{margin:4px;padding:9px 13px;border:0;border-radius:8px;background:#287451;color:white;font:700 13px Cairo,sans-serif}
+
+/* ===== الوضع الليلي: تغطية شاملة ===== */
+body.dark{background:#0f1a14;color:#e6efe9}
+body.dark .container{color:#e6efe9}
+
+/* أسطح الصفحات */
+body.dark .tracker-summary,
+body.dark .day-row,
+body.dark .prayer-times,
+body.dark .footer-dua-card,
+body.dark .account-strip{background:#16221b;color:#e6efe9;border-color:#22352a;box-shadow:none}
+body.dark .prayer-times h2{color:#9fd0b0}
+body.dark .prayer-times p{color:#dfe9e2}
+body.dark .prayer-times .time-card{background:#1b2f24!important;border-color:#2b4a36!important;color:#e6efe9}
+body.dark .prayer-times .time-card strong{color:#a9dcc0}
+body.dark .prayer-times .muted,body.dark .muted{color:#a9c4b4}
+body.dark .tracker-stat{background:#1b2f24;border-color:#2b4a36}
+body.dark .tracker-stat strong{color:#a9dcc0}
+body.dark .tracker-note,body.dark .progress-info{color:#a9c4b4}
+body.dark .day-title{color:#cfe0d5}
+body.dark .day-status,body.dark .day-status span{color:#cfe0d5}
+body.dark .status-pill{background:#1d2e24;color:#cfe0d5}
+body.dark .status-pill.done{background:#17351f;color:#8fe0ab}
+body.dark .status-pill.partial{background:#3a2f16;color:#e6c877}
+body.dark .status-pill.unrecorded{background:#1e262c;color:#a9b6bd}
+body.dark .footer-dua-card{color:#dfe9e2}
+
+/* حقول الإدخال والقوائم */
+body.dark select,body.dark input,body.dark textarea{background:#1b2f24;color:#e6efe9;border-color:#3a5a48}
+body.dark select:focus,body.dark input:focus,body.dark textarea:focus{outline:2px solid #2f7d55;outline-offset:1px}
+body.dark option{background:#1b2f24;color:#e6efe9}
+body.dark ::placeholder{color:#8aa392}
+body.dark .prayer-times input{background:#1b2f24;color:#e6efe9;border-color:#3a5a48}
+
+/* المسبحة */
+body.dark #tasbeehCount{color:#a9dcc0!important}
+body.dark #tasbeehTap{background:#2f7d55!important;color:#fff!important;box-shadow:0 8px 22px #0007}
+body.dark #tasbeehStatus{color:#a9c4b4}
+body.dark #tasbeehReset{background:#8f3a3a!important;color:#fff!important}
+
+/* لوحة الترتيب */
+#leaderboardList .lb-row{list-style:none;padding:12px;margin:8px 0;background:#f1f7f1;border:1px solid #e1ebe3;border-radius:10px}
+#leaderboardList .lb-row.lb-me{padding:15px;margin:10px 0;background:#dff5e5;border:3px solid #168044;border-radius:12px;font-weight:800;box-shadow:0 2px 10px #16804430}
+body.dark #leaderboardList .lb-row{background:#1b2f24;border-color:#2b4a36;color:#e6efe9}
+body.dark #leaderboardList .lb-row.lb-me{background:#17351f;border-color:#3a8a5e;color:#dff5e5}
+
+/* أزرار ونصوص مساعدة */
+body.dark .dhikr-audio-btn{background:#1b3a28;color:#a9dcc0;border-color:#2b4a36}
+body.dark .dhikr-audio-btn:hover,body.dark .dhikr-audio-btn.is-playing{background:#287451;color:#fff}
+body.dark .play-all{background:#1b3a28;color:#a9dcc0}
+body.dark .play-all.is-playing{background:#8f3a3a;color:#fff}
+body.dark .footer-whatsapp{background:#17794a;color:#fff}
+body.dark .footer-whatsapp:hover{background:#1a8f57}
+body.dark .reset{background:#8f3a3a;color:#fff}
+body.dark #status,body.dark .tracker-note{color:#a9c4b4}
+body.dark .counter-actions .dhikr-audio-btn{background:#1b3a28;color:#a9dcc0}
+body.dark .footer-hadith{color:#dfe9e2}
+body.dark .footer-request{color:#a9dcc0}
+body.dark #nextAdhanCountdown{color:#a9dcc0!important}
 </style>
 
 <div class="auth-panel" id="authPanel" hidden><div class="auth-card" dir="rtl">
@@ -2544,9 +2603,7 @@ window.azkariLoadLeaderboard=async()=>{
    const isMe=d.id===currentUser.uid;
    if(isMe)currentUserShown=true;
    const li=document.createElement("li");
-   li.style.cssText=isMe
-    ?"list-style:none;padding:15px;margin:10px 0;background:#dff5e5;border:3px solid #168044;border-radius:12px;font-weight:800;box-shadow:0 2px 10px #16804430"
-    :"list-style:none;padding:12px;margin:8px 0;background:#f1f7f1;border:1px solid #e1ebe3;border-radius:10px";
+   li.className = isMe ? "lb-row lb-me" : "lb-row";
    const position=rankNames[rank-1]||String(rank);
    const shownName=x.hideName?"مستخدم أذكاري":(x.displayName||"مستخدم أذكاري");
    li.textContent=position+" — "+shownName+" — "+Number(x.totalDhikr||0).toLocaleString("ar-EG")+" ذكر";
