@@ -374,6 +374,17 @@ footer{
 .install-notice button{border:0;border-radius:10px;padding:9px 13px;background:#f2d88c;color:#173c2b;font:700 13px Cairo,sans-serif;white-space:nowrap;cursor:pointer}
 .install-notice .install-notice-close{background:transparent;color:#fff;font-size:22px;padding:2px 5px;line-height:1}
 @media(min-width:700px){.install-notice{bottom:20px}}
+.push-banner{display:flex;align-items:center;gap:11px;margin:14px 0 0;padding:13px 14px;border:1px solid #e2cd8f;border-radius:15px;background:linear-gradient(180deg,#fffaf0,#fdf3dc);box-shadow:0 4px 16px #123b2b14;font-family:Cairo,sans-serif;color:#123b2b}
+.push-banner[hidden]{display:none}
+.push-banner-icon{font-size:26px;flex:0 0 auto;line-height:1}
+.push-banner-text{display:flex;flex:1;min-width:0;flex-direction:column;line-height:1.5}
+.push-banner-text strong{font-size:15px}
+.push-banner-text small{font-size:12px;color:#4d6b58}
+.push-banner-btn{border:0;border-radius:11px;padding:10px 14px;background:#287451;color:#fff;font:700 13px Cairo,sans-serif;white-space:nowrap;cursor:pointer}
+.push-banner-close{border:0;background:transparent;color:#7b8f81;font-size:22px;line-height:1;padding:2px 4px;cursor:pointer}
+body.dark .push-banner{background:linear-gradient(180deg,#1d3b2d,#1a3327);border-color:#5c7f66;color:#e8f3ea}
+body.dark .push-banner-text small{color:#b9d2c1}
+body.dark .push-banner-btn{background:#f2d88c;color:#173c2b}
 
 
 .dhikr-reminder-box{background:#f1f7f1;border:1px solid #d8e8dc;border-radius:14px;padding:15px;margin:16px 0}
@@ -482,6 +493,16 @@ body.dark .tracker-note,body.dark .progress-info{color:#cfe0d5}
 </nav>
 
 <div class="container">
+
+ <div class="push-banner" id="pushBanner" dir="rtl" hidden>
+  <span class="push-banner-icon" aria-hidden="true">🔔</span>
+  <span class="push-banner-text">
+   <strong>فعّل إشعارات أذكاري</strong>
+   <small id="pushBannerNote">خلي أذكار الصباح والمساء توصلك في وقتها — حتى والموقع مقفول.</small>
+  </span>
+  <button class="push-banner-btn" id="pushBannerBtn" type="button">تشغيل الإشعارات</button>
+  <button class="push-banner-close" id="pushBannerClose" type="button" aria-label="إغلاق">×</button>
+ </div>
 
  <div class="intro" id="intro">
   <h2 id="pageTitle">أذكار الصباح</h2>
@@ -1882,6 +1903,7 @@ async function enableRealPush(){
   }
   const b = document.getElementById('pushBtn');
   if (b) b.textContent = '✅ الإشعارات شغالة';
+  if (typeof refreshPushBanner === 'function') refreshPushBanner();
   alert('تمام، الإشعارات اتفعلت.');
 }
 
@@ -1996,6 +2018,53 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   .then(reg => console.log('Azkari service worker ready:', reg.scope))
   .catch(err => console.warn('Azkari service worker registration failed:', err));
 }
+
+/* ===== بانر تفعيل الإشعارات: يظهر لكل من لسه مفعّلش، ويختفي للي مفعّل ===== */
+const pushBanner = document.getElementById('pushBanner');
+const pushBannerBtn = document.getElementById('pushBannerBtn');
+const pushBannerClose = document.getElementById('pushBannerClose');
+const pushBannerNote = document.getElementById('pushBannerNote');
+
+function pushBannerDismissedThisVisit(){
+ try { return sessionStorage.getItem('azkari_push_banner_off') === '1'; } catch (e) { return false; }
+}
+
+async function refreshPushBanner(){
+ if (!pushBanner) return;
+ let enabled = false;
+ try {
+  if ('Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator && 'PushManager' in window) {
+   const reg = await navigator.serviceWorker.getRegistration();
+   const sub = reg ? await reg.pushManager.getSubscription() : null;
+   enabled = !!sub;
+  }
+ } catch (e) { enabled = false; }
+ if (pushBannerNote) {
+  if ('Notification' in window && Notification.permission === 'denied') {
+   pushBannerNote.textContent = 'الإشعارات مقفولة من إعدادات المتصفح — افتح إعدادات الموقع وفعّل الإشعارات.';
+  } else {
+   pushBannerNote.textContent = 'خلي أذكار الصباح والمساء توصلك في وقتها — حتى والموقع مقفول.';
+  }
+ }
+ pushBanner.hidden = enabled || pushBannerDismissedThisVisit();
+}
+
+if (pushBannerBtn) pushBannerBtn.addEventListener('click', async () => {
+ pushBannerBtn.disabled = true;
+ try { await enableRealPush(); } catch (e) { console.warn('push enable:', e); }
+ pushBannerBtn.disabled = false;
+ refreshPushBanner();
+});
+
+if (pushBannerClose) pushBannerClose.addEventListener('click', () => {
+ try { sessionStorage.setItem('azkari_push_banner_off', '1'); } catch (e) {}
+ if (pushBanner) pushBanner.hidden = true;
+});
+
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshPushBanner(); });
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refreshPushBanner);
+else refreshPushBanner();
+setTimeout(refreshPushBanner, 1500);
 
 // جدولة تذكيري الشروق والغروب أثناء بقاء التطبيق/الصفحة مفتوحة.
 // إشعارات الويب لا يمكن ضمانها بعد إغلاق المتصفح دون Push server أو تطبيق أصلي.
