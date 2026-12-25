@@ -374,17 +374,6 @@ footer{
 .install-notice button{border:0;border-radius:10px;padding:9px 13px;background:#f2d88c;color:#173c2b;font:700 13px Cairo,sans-serif;white-space:nowrap;cursor:pointer}
 .install-notice .install-notice-close{background:transparent;color:#fff;font-size:22px;padding:2px 5px;line-height:1}
 @media(min-width:700px){.install-notice{bottom:20px}}
-.push-banner{display:flex;align-items:center;gap:11px;margin:14px 0 0;padding:13px 14px;border:1px solid #e2cd8f;border-radius:15px;background:linear-gradient(180deg,#fffaf0,#fdf3dc);box-shadow:0 4px 16px #123b2b14;font-family:Cairo,sans-serif;color:#123b2b}
-.push-banner[hidden]{display:none}
-.push-banner-icon{font-size:26px;flex:0 0 auto;line-height:1}
-.push-banner-text{display:flex;flex:1;min-width:0;flex-direction:column;line-height:1.5}
-.push-banner-text strong{font-size:15px}
-.push-banner-text small{font-size:12px;color:#4d6b58}
-.push-banner-btn{border:0;border-radius:11px;padding:10px 14px;background:#287451;color:#fff;font:700 13px Cairo,sans-serif;white-space:nowrap;cursor:pointer}
-.push-banner-close{border:0;background:transparent;color:#7b8f81;font-size:22px;line-height:1;padding:2px 4px;cursor:pointer}
-body.dark .push-banner{background:linear-gradient(180deg,#1d3b2d,#1a3327);border-color:#5c7f66;color:#e8f3ea}
-body.dark .push-banner-text small{color:#b9d2c1}
-body.dark .push-banner-btn{background:#f2d88c;color:#173c2b}
 
 
 .dhikr-reminder-box{background:#f1f7f1;border:1px solid #d8e8dc;border-radius:14px;padding:15px;margin:16px 0}
@@ -494,15 +483,6 @@ body.dark .tracker-note,body.dark .progress-info{color:#cfe0d5}
 
 <div class="container">
 
- <div class="push-banner" id="pushBanner" dir="rtl" hidden>
-  <span class="push-banner-icon" aria-hidden="true">🔔</span>
-  <span class="push-banner-text">
-   <strong>فعّل إشعارات أذكاري</strong>
-   <small id="pushBannerNote">خلي أذكار الصباح والمساء توصلك في وقتها — حتى والموقع مقفول.</small>
-  </span>
-  <button class="push-banner-btn" id="pushBannerBtn" type="button">تشغيل الإشعارات</button>
-  <button class="push-banner-close" id="pushBannerClose" type="button" aria-label="إغلاق">×</button>
- </div>
 
  <div class="intro" id="intro">
   <h2 id="pageTitle">أذكار الصباح</h2>
@@ -1596,7 +1576,6 @@ function renderPrayerTimesPanel(){
   <p>احسب مواقيت اليوم حسب موقعك، واضبط تنبيهًا قبل الشروق وقبل الغروب بنصف ساعة.</p>
   <div class="action-row">
    <button onclick="useDeviceLocation()">📍 تحديد موقعي تلقائيًا</button>
-   <button onclick="enablePrayerNotifications()">🔔 تفعيل إشعارات المتصفح</button>
    <button onclick="enableRealPush()" id="pushBtn">📲 تشغيل الإشعارات (والموقع مقفول)</button>
   </div>
   <div class="action-row">
@@ -1904,8 +1883,6 @@ async function enableRealPush(){
       return;
     }
   }
-  const b = document.getElementById('pushBtn');
-  if (b) b.textContent = '✅ الإشعارات شغالة';
   if (typeof syncPushState === 'function') syncPushState();
   alert('تمام، الإشعارات اتفعلت.');
 }
@@ -2022,60 +1999,12 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   .catch(err => console.warn('Azkari service worker registration failed:', err));
 }
 
-/* ===== بانر تفعيل الإشعارات: يظهر لكل من لسه مفعّلش، ويختفي للي مفعّل ===== */
-const pushBanner = document.getElementById('pushBanner');
-const pushBannerBtn = document.getElementById('pushBannerBtn');
-const pushBannerClose = document.getElementById('pushBannerClose');
-const pushBannerNote = document.getElementById('pushBannerNote');
-
-function pushBannerDismissedThisVisit(){
- try { return sessionStorage.getItem('azkari_push_banner_off') === '1'; } catch (e) { return false; }
-}
-
+/* ===== حالة الإشعارات: زرار واحد في صفحة مواقيت الصلاة ===== */
 function pushKeyB64(buf){
- let s = '';
+ let out = '';
  const b = new Uint8Array(buf);
- for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
- return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-function applyPushBanner(enabled){
- if (!pushBanner) return;
- if (pushBannerNote) {
-  if ('Notification' in window && Notification.permission === 'denied') {
-   pushBannerNote.textContent = 'الإشعارات مقفولة من إعدادات المتصفح — افتح إعدادات الموقع وفعّل الإشعارات.';
-  } else {
-   pushBannerNote.textContent = 'خلي أذكار الصباح والمساء توصلك في وقتها — حتى والموقع مقفول.';
-  }
- }
- pushBanner.hidden = enabled || pushBannerDismissedThisVisit();
-}
-
-if (pushBannerBtn) pushBannerBtn.addEventListener('click', async () => {
- pushBannerBtn.disabled = true;
- try { await enableRealPush(); } catch (e) { console.warn('push enable:', e); }
- pushBannerBtn.disabled = false;
- syncPushState();
-});
-
-if (pushBannerClose) pushBannerClose.addEventListener('click', () => {
- try { sessionStorage.setItem('azkari_push_banner_off', '1'); } catch (e) {}
- if (pushBanner) pushBanner.hidden = true;
-});
-
-/* حالة الإشعارات عند فتح الموقع: يستعيد حالة الزرار، ويعيد تسجيل الاشتراك عند السيرفر لو مش موجود */
-function withTimeout(promise, ms){
- return Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(null), ms))]);
-}
-
-function pushSupported(){
- return ('Notification' in window) && ('serviceWorker' in navigator) && ('PushManager' in window);
-}
-
-/* متصفح جوّه تطبيق (WebView) بيدعم الإشعارات بالاسم بس مش بيفعّلها فعلاً */
-function pushLooksLikeWebview(){
- const ua = navigator.userAgent || '';
- return /;\s*wv\)/i.test(ua) || /InstinctApp/i.test(ua) || /FBAN|FBAV|Instagram/i.test(ua);
+ for (let i = 0; i < b.length; i++) out += String.fromCharCode(b[i]);
+ return btoa(out).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 function storedPushSub(){
@@ -2089,6 +2018,84 @@ function storedPushSub(){
 
 function pushAccountId(){
  try { return (typeof currentUser !== 'undefined' && currentUser && currentUser.uid) ? currentUser.uid : ''; } catch (e) { return ''; }
+}
+
+function withTimeout(promise, ms){
+ return Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(null), ms))]);
+}
+
+function pushSupported(){
+ return ('Notification' in window) && ('serviceWorker' in navigator) && ('PushManager' in window);
+}
+
+/* متصفح جوّه تطبيق (WebView) بيدعم الإشعارات بالاسم بس مش بيعرضها */
+function pushLooksLikeWebview(){
+ const ua = navigator.userAgent || '';
+ return /;\s*wv\)/i.test(ua) || /InstinctApp/i.test(ua) || /FBAN|FBAV|Instagram/i.test(ua);
+}
+
+function setPushButtonVisible(visible){
+ const btn = document.getElementById('pushBtn');
+ if (!btn) return;
+ btn.style.display = visible ? '' : 'none';
+}
+
+async function fetchVapidKey(){
+ if (!PUSH_ENDPOINT) return '';
+ try {
+  const r = await withTimeout(fetch(PUSH_ENDPOINT + '/vapid', { cache: 'no-store' }), 4000);
+  if (r && r.ok) return (await r.text()).trim();
+ } catch (e) {}
+ return '';
+}
+
+async function postSubscribe(subJson){
+ if (!PUSH_ENDPOINT || !subJson) return;
+ try {
+  await withTimeout(fetch(PUSH_ENDPOINT + '/subscribe', {
+   method: 'POST',
+   headers: { 'content-type': 'application/json' },
+   body: JSON.stringify({ sub: subJson, tz: 'Africa/Cairo', city: (typeof prayerCity !== 'undefined' ? prayerCity : ''), uid: pushAccountId() })
+  }), 5000);
+ } catch (e) {}
+}
+
+/* القرار كله هنا: مفيش بانر ومفيش تغيير لنص الزرار — الزرار بيظهر أو يختفي */
+async function syncPushState(){
+ /* ١) متصفح مش بيدعم الإشعارات أو صفحة جوّه WebView: نخفي الزرار خالص */
+ if (!pushSupported() || pushLooksLikeWebview()) { setPushButtonVisible(false); return; }
+
+ /* ٢) الإذن مش ممنوح: الزرار يظهر */
+ if (Notification.permission !== 'granted') { setPushButtonVisible(true); return; }
+
+ /* ٣) الإذن ممنوح وفيه سجل اشتراك محفوظ: نعتبره مفعّل فورًا (من غير انتظار) */
+ const saved = storedPushSub();
+ setPushButtonVisible(!saved);
+
+ let sub = null;
+ try {
+  const reg = await withTimeout(navigator.serviceWorker.getRegistration(), 3000);
+  if (reg) sub = await withTimeout(reg.pushManager.getSubscription(), 3000);
+  /* الإذن ممنوح بس مفيش اشتراك حي: نسجّله بصمت (ده مش محتاج دوسة من المستخدم) */
+  if (!sub && reg) {
+   const keyB64 = await fetchVapidKey();
+   if (keyB64) {
+    try {
+     sub = await withTimeout(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKeyToU8(keyB64) }), 8000);
+    } catch (e) { sub = null; }
+   }
+  }
+ } catch (e) { sub = null; }
+
+ if (sub && sub.endpoint) {
+  try { localStorage.setItem('azkari_push_sub', JSON.stringify(sub.toJSON())); } catch (e) {}
+  await postSubscribe(sub.toJSON());
+  setPushButtonVisible(false);
+  return;
+ }
+
+ /* مفيش اشتراك حي: لو فيه سجل محفوظ نسيبه مخفي (مش بنرجّع الزرار بعد ما اتفعّل) */
+ setPushButtonVisible(!saved);
 }
 
 /* إبلاغ السيرفر إن المستخدم بدأ أذكار الفترة، فالتذكيرات تقف عنه */
@@ -2112,7 +2119,6 @@ async function reportDhikrStarted(force){
  } catch (e) {}
 }
 
-/* لو المستخدم بدأ الفترة دي قبل كده (عدادات ناقصة) نبلّغ السيرفر وقت الفتح */
 function reportIfAlreadyStarted(){
  if (page !== 'morning' && page !== 'evening') return;
  try {
@@ -2123,114 +2129,6 @@ function reportIfAlreadyStarted(){
   });
   if (started) reportDhikrStarted(true);
  } catch (e) {}
-}
-
-function showPushDebug(info){
- const lines = [
-  'صلاحية الإشعارات: ' + info.perm,
-  'Service Worker: ' + (info.sw ? 'موجود' : 'مش موجود'),
-  'PushManager: ' + (info.push ? 'موجود' : 'مش موجود'),
-  'داخل WebView: ' + (info.webview ? 'أيوه' : 'لأ'),
-  'التسجيل: ' + (info.reg ? 'موجود' : 'مش موجود'),
-  'الاشتراك: ' + (info.sub ? 'موجود (' + info.sub + '…)' : 'مش موجود'),
-  'سجل محلي: ' + (info.local ? 'موجود' : 'مش موجود'),
-  'مفتاح VAPID: ' + info.keyMatch,
-  'النتيجة: ' + (info.enabled ? 'هيخفي البانر' : 'هيظهر البانر')
- ];
- setTimeout(() => alert('تشخيص الإشعارات\n' + lines.join('\n')), 600);
-}
-
-async function syncPushState(){
- const btn = document.getElementById('pushBtn');
- const debug = /[?&]pushdebug=1\b/.test(location.search);
- const info = {
-  perm: ('Notification' in window) ? Notification.permission : 'none',
-  sw: ('serviceWorker' in navigator),
-  push: ('PushManager' in window),
-  webview: pushLooksLikeWebview(),
-  reg: false,
-  sub: '',
-  local: false,
-  keyMatch: '—',
-  enabled: false
- };
-
- const setEnabled = (on) => {
-  info.enabled = !!on;
-  if (btn) btn.textContent = on ? '✅ الإشعارات شغالة' : '📲 تشغيل الإشعارات (والموقع مقفول)';
-  applyPushBanner(!!on);
-  if (debug) showPushDebug(info);
- };
-
- /* ١) متصفح مش بيدعم الإشعارات أو صفحة جوّه WebView: نخفي البانر خالص */
- if (!pushSupported() || info.webview) {
-  info.keyMatch = 'متخطّى';
-  setEnabled(true);
-  return;
- }
-
- /* ٢) الإذن مش ممنوح: البانر يظهر فورًا */
- if (info.perm !== 'granted') {
-  setEnabled(false);
-  return;
- }
-
- /* ٣) الإذن ممنوح: نشوف الاشتراك الحقيقي */
- let sub = null;
- try {
-  const reg = await withTimeout(navigator.serviceWorker.getRegistration(), 3000);
-  info.reg = !!reg;
-  if (reg) sub = await withTimeout(reg.pushManager.getSubscription(), 3000);
- } catch (e) { sub = null; }
- if (sub && sub.endpoint) info.sub = String(sub.endpoint).slice(0, 24);
-
- /* ٤) مطابقة مفتاح VAPID (لو الاشتراك قديم بمفتاح تاني مش هينفع) */
- let keyB64 = '';
- if (PUSH_ENDPOINT) {
-  try {
-   const r = await withTimeout(fetch(PUSH_ENDPOINT + '/vapid', { cache: 'no-store' }), 4000);
-   if (r && r.ok) keyB64 = (await r.text()).trim();
-  } catch (e) {}
- }
- if (sub && keyB64 && sub.options && sub.options.applicationServerKey) {
-  let cur = '';
-  try { cur = pushKeyB64(sub.options.applicationServerKey); } catch (e) {}
-  info.keyMatch = (cur && cur === keyB64) ? 'متطابق' : 'مختلف';
-  if (cur && cur !== keyB64) { try { await sub.unsubscribe(); } catch (e) {} sub = null; }
- } else if (sub) {
-  info.keyMatch = 'مش قادر أتحقق';
- }
-
- /* ٥) لو مفيش اشتراك حي، نعتمد على السجل المحلي كخطة تانية */
- const local = storedPushSub();
- info.local = !!local;
- if (!sub && local) {
-  info.keyMatch = 'محلي';
-  if (PUSH_ENDPOINT) {
-   try {
-    await withTimeout(fetch(PUSH_ENDPOINT + '/subscribe', {
-     method: 'POST',
-     headers: { 'content-type': 'application/json' },
-     body: JSON.stringify({ sub: local, tz: 'Africa/Cairo', city: (typeof prayerCity !== 'undefined' ? prayerCity : ''), uid: pushAccountId() })
-    }), 5000);
-   } catch (e) {}
-  }
-  setEnabled(true);
-  return;
- }
-
- /* ٦) اشتراك حي: نعيد تسجيله عند السيرفر بهدوء (مش بيبعت إشعار إلا لأول مرة) */
- if (sub && PUSH_ENDPOINT) {
-  try {
-   await withTimeout(fetch(PUSH_ENDPOINT + '/subscribe', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ sub: sub.toJSON(), tz: 'Africa/Cairo', city: (typeof prayerCity !== 'undefined' ? prayerCity : ''), uid: pushAccountId() })
-   }), 5000);
-  } catch (e) {}
- }
-
- setEnabled(!!sub);
 }
 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncPushState(); });
