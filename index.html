@@ -1443,7 +1443,7 @@ function renderTasbeeh(){
  const v=document.getElementById("tasbeehView");
  v.innerHTML=`<h2>📿 المسبحة الإلكترونية</h2><p>اختر الذكر واضغط على العداد مع كل تسبيحة.</p>
  <select id="tasbeehPhrase" style="font:inherit;padding:10px;border:1px solid #cbd9ce;border-radius:10px;width:100%;max-width:360px">
- ${["سبحان الله","الحمد لله","الله أكبر","لا إله إلا الله","أستغفر الله","اللهم صل وسلم على نبينا محمد","سبحان الله وبحمده","لا حول ولا قوة إلا بالله"].map(x=>`<option ${x===tasbeehPhrase?"selected":""}>${x}</option>`).join("")}</select>
+ ${["سبحان الله","الحمد لله","الله أكبر","لا إله إلا الله","أستغفر الله","اللهم صل وسلم وبارك على نبينا محمد","اللهم صل وسلم على نبينا محمد","سبحان الله وبحمده","لا حول ولا قوة إلا بالله"].map(x=>`<option ${x===tasbeehPhrase?"selected":""}>${x}</option>`).join("")}</select>
  <div style="text-align:center;padding:24px">
  <div id="tasbeehCount" style="font-size:56px;font-weight:bold;color:#287451">${tasbeehCount}</div>
  <button id="tasbeehTap" style="border:0;border-radius:50%;width:170px;height:170px;background:#287451;color:white;font:700 23px Cairo,sans-serif;cursor:pointer">سبّح الآن</button>
@@ -1453,6 +1453,35 @@ function renderTasbeeh(){
  document.getElementById("tasbeehTap").onclick=()=>{tasbeehCount++;localStorage.setItem("azkari_tasbeeh_count",String(tasbeehCount));document.getElementById("tasbeehCount").textContent=tasbeehCount;if(window.azkariRecordDhikr)window.azkariRecordDhikr(1);};
  document.getElementById("tasbeehReset").onclick=()=>{if(confirm("هل تريد تصفير عداد المسبحة؟")){tasbeehCount=0;localStorage.setItem("azkari_tasbeeh_count","0");document.getElementById("tasbeehCount").textContent="0";}};
 }
+
+
+
+/* ===== لينك مباشر للمسبحة: /?tasbeeh=salawat ===== */
+const SALAWAT_PHRASE = "اللهم صل وسلم وبارك على نبينا محمد";
+function applyTasbeehDeepLink(){
+ let want = "";
+ try {
+  const q = new URLSearchParams(location.search || "");
+  want = (q.get("tasbeeh") || q.get("dhikr") || "").toLowerCase();
+  if (!want && location.hash && location.hash.indexOf("tasbeeh=") !== -1) {
+   want = location.hash.split("tasbeeh=")[1].split("&")[0].toLowerCase();
+  }
+ } catch (e) { want = ""; }
+ if (!want) return;
+ const isSalawat = (want === "salawat" || want === "salah" || want === "صلوات" || want === "salawat40");
+ if (!isSalawat) return;
+ tasbeehPhrase = SALAWAT_PHRASE;
+ try { localStorage.setItem("azkari_tasbeeh_phrase", tasbeehPhrase); } catch (e) {}
+ changePage("tasbeeh");
+ tasbeehDeepLinkDone = true;
+ try { window.scrollTo({ top: 0, behavior: "auto" }); } catch (e) {}
+}
+let tasbeehDeepLinkDone = false;
+[400, 1200, 2500].forEach((ms) => setTimeout(() => {
+ if (tasbeehDeepLinkDone) return;
+ try { applyTasbeehDeepLink(); } catch (e) {}
+}, ms));
+
 function renderLeaderboard(){
  const v=document.getElementById("leaderboardView");
  v.innerHTML="<h2>🏆 الأكثر ذكرًا</h2><p>الترتيب حسب عدد مرات الضغط على عدادات الأذكار والمسبحة، ويظهر الاسم الذي اختاره صاحبه فقط.</p><div style='display:flex;gap:10px;flex-wrap:wrap;margin:14px 0'><button type='button' onclick='azkariToggleMyName()'>🙈 إخفاء أو إظهار اسمي</button><button type='button' onclick='azkariResetMyCount()' style='background:#a83e3e'>🔄 تصفير عدادي</button></div><p id='leaderboardStatus'>جارٍ تحميل المتصدرين…</p><ol id='leaderboardList'></ol>";
@@ -1595,12 +1624,12 @@ function renderPrayerTimesPanel(){
     </div>
     <div id="dhikrReminderStatus" class="dhikr-reminder-status">التذكير متوقف حاليًا.</div>
    </div>
-   <div class="notice">مهم: في نسخة الويب الحالية، التذكير المتكرر يعمل أثناء بقاء أذكاري مفتوحًا. عند إغلاق التطبيق أو المتصفح لن يمكن ضمان وصوله؛ ذلك يحتاج إلى خدمة Push على خادم أو تطبيق أصلي.</div>
+   <div class="notice">التذكير بيوصلك من السيرفر — الموقع ممكن يكون مقفول خالص. يوم الجمعة وليلتها بيوصلك فضل من فضائل الصلاة على النبي كل نص ساعة، والضغط على الإشعار بيفتح المسبحة جاهزة. لو المتصفح مش بيدعم الإشعارات، بيشتغل تذكير داخل الصفحة بالمدة اللي تختارها.</div>
   <p class="muted">مصدر الحساب: AlAdhan API، مع اختيار طريقة الهيئة المصرية العامة للمساحة. قد تختلف الدقائق عن تقويم المسجد أو الجهة الرسمية المحلية؛ راجع التقويم المعتمد في منطقتك.</p>`;
  const savedReminder=getProphetReminderConfig();
  const reminderSelect=document.getElementById('dhikrReminderInterval');
  if(savedReminder?.intervalMinutes && reminderSelect)reminderSelect.value=String(savedReminder.intervalMinutes);
- if(savedReminder?.enabled)updateProphetReminderStatus('التذكير مفعّل: كل '+savedReminder.intervalMinutes+' دقيقة. يعمل أثناء بقاء التطبيق مفتوحًا.');
+ if(savedReminder?.enabled)updateProphetReminderStatus(savedReminder.mode==='push'?'التذكير مفعّل من السيرفر: يوصل يوم الجمعة وليلتها حتى والموقع مقفول.':'التذكير مفعّل داخل الصفحة: كل '+savedReminder.intervalMinutes+' دقيقة (المتصفح لا يدعم الإشعارات من السيرفر).');
  else updateProphetReminderStatus('التذكير متوقف حاليًا.');
  if(prayerCoordinates) fetchPrayerTimes(prayerCoordinates.lat,prayerCoordinates.lon,prayerLocationLabel || 'موقعي');
  else if(prayerCity) fetchPrayerTimesByCity(prayerCity);
@@ -2232,6 +2261,14 @@ function startProphetReminderLoop(){
  prophetReminderTimer=setInterval(checkProphetReminder,10000);
  checkProphetReminder();
 }
+async function pushSalawatPref(on){
+ try{
+  const sub = storedPushSub();
+  if(!sub || !sub.endpoint || !PUSH_ENDPOINT) return false;
+  const r = await fetch(PUSH_ENDPOINT+'/salawat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint,on})});
+  return !!(r && r.ok);
+ }catch(e){return false;}
+}
 async function startProphetReminder(){
  if(!('Notification' in window)){alert('هذا المتصفح لا يدعم إشعارات الويب.');return;}
  if(!window.isSecureContext){alert('الإشعارات تحتاج فتح الموقع من رابط HTTPS.');return;}
@@ -2244,25 +2281,48 @@ async function startProphetReminder(){
   select?.focus();
   return;
  }
- const config={enabled:true,intervalMinutes,nextAt:Date.now()+intervalMinutes*60000};
+
+ /* ١) المسار الأساسي: تسجيل الجهاز على السيرفر، فيوصل التذكير والموقع مقفول */
+ const canPush = pushSupported() && !pushLooksLikeWebview();
+ if(canPush){
+  try{ await enableRealPush(); }catch(e){}
+  const ok = await pushSalawatPref(true);
+  if(ok){
+   const config={enabled:true,mode:'push',intervalMinutes};
+   localStorage.setItem(PROPHET_REMINDER_KEY,JSON.stringify(config));
+   if(prophetReminderTimer){clearInterval(prophetReminderTimer);prophetReminderTimer=null;}
+   updateProphetReminderStatus('تم التشغيل ✅ هيوصلك تذكير بالصلاة على النبي يوم الجمعة وليلتها من السيرفر، حتى والموقع مقفول.');
+   return;
+  }
+ }
+
+ /* ٢) لو مفيش دعم إشعارات من السيرفر: التذكير داخل الصفحة زي الأول */
+ const config={enabled:true,mode:'local',intervalMinutes,nextAt:Date.now()+intervalMinutes*60000};
  localStorage.setItem(PROPHET_REMINDER_KEY,JSON.stringify(config));
  startProphetReminderLoop();
- updateProphetReminderStatus('تم تشغيل التذكير: سيصلك إشعار كل '+intervalMinutes+' دقيقة. يمكنك إلغاؤه في أي وقت.');
+ updateProphetReminderStatus('المتصفح ده مش بيدعم الإشعارات من السيرفر، فالتذكير شغال داخل الصفحة: كل '+intervalMinutes+' دقيقة وانت فاتح الموقع.');
 }
 function stopProphetReminder(){
  if(prophetReminderTimer){clearInterval(prophetReminderTimer);prophetReminderTimer=null;}
  const config=getProphetReminderConfig()||{};
  config.enabled=false;
  localStorage.setItem(PROPHET_REMINDER_KEY,JSON.stringify(config));
- updateProphetReminderStatus('تم إلغاء التذكير. لن تصلك تذكيرات متكررة من أذكاري.');
+ pushSalawatPref(false);
+ updateProphetReminderStatus('تم إلغاء التذكير. لن تصلك تذكيرات متكررة بالصلاة على النبي.');
 }
 (function restoreProphetReminder(){
  const config=getProphetReminderConfig();
- if(config?.enabled && 'Notification' in window && Notification.permission==='granted'){
+ if(!config?.enabled) return;
+ const select=document.getElementById('dhikrReminderInterval');
+ if(select && config.intervalMinutes)select.value=String(config.intervalMinutes);
+ if(config.mode==='push' && 'Notification' in window && Notification.permission==='granted'){
+  setTimeout(()=>{ try{ pushSalawatPref(true); }catch(e){} }, 3000);
+  updateProphetReminderStatus('التذكير مفعّل من السيرفر: يوصل يوم الجمعة وليلتها حتى والموقع مقفول.');
+  return;
+ }
+ if('Notification' in window && Notification.permission==='granted'){
   startProphetReminderLoop();
-  const select=document.getElementById('dhikrReminderInterval');
-  if(select)select.value=String(config.intervalMinutes||60);
-  updateProphetReminderStatus('التذكير مفعّل: كل '+config.intervalMinutes+' دقيقة. يعمل أثناء بقاء التطبيق مفتوحًا.');
+  updateProphetReminderStatus('التذكير مفعّل داخل الصفحة: كل '+(config.intervalMinutes||60)+' دقيقة (المتصفح لا يدعم الإشعارات من السيرفر).');
  }
 })();
 
