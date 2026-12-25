@@ -234,7 +234,6 @@ nav button.active{
  line-height:1.8;
 }
 
-
 /* رابط التسجيلات الأصلية بصوت مشاري العفاسي */
 .official-dhikr-audio{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:10px 16px;border-radius:24px;background:#287451;color:#fff;text-decoration:none;font:700 13px Cairo,sans-serif;box-shadow:0 3px 10px #28745122}
 .official-dhikr-audio:hover{background:#1d5d3e}
@@ -297,7 +296,6 @@ nav button.active{
  cursor:pointer;
 }
 
-
 .tracker-summary{background:white;padding:20px;border-radius:15px;margin-bottom:18px}
 .tracker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}
 .tracker-stat{background:#f7faf7;border:1px solid #e5ece6;border-radius:12px;padding:14px;text-align:center}
@@ -310,7 +308,6 @@ nav button.active{
 .status-pill.partial{background:#fff4d9;color:#8b681c}
 .status-pill.unrecorded{background:#edf0f2;color:#68757c}
 .tracker-note{color:#718176;font-size:12px;line-height:1.8;margin-top:12px}
-
 
 .site-footer{padding:28px 16px 34px;text-align:center;color:#718176;font-size:14px}
 .footer-dhikr{margin-bottom:18px}
@@ -363,7 +360,6 @@ footer{
 .prayer-times .muted{color:#718176;font-size:13px}
 .prayer-times .notice{background:#fff8e8;border-right:4px solid #d6a33b;padding:12px;border-radius:8px;margin-top:14px}
 
-
 /* إشعار تثبيت صغير أسفل الشاشة */
 .install-notice{position:fixed;z-index:9999;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(94%,430px);display:flex;align-items:center;gap:10px;padding:11px 12px;background:#123b2b;color:#fff;border:1px solid #d7c17d;border-radius:16px;box-shadow:0 8px 28px #0003;font-family:Cairo,sans-serif}
 .install-notice[hidden]{display:none}
@@ -386,7 +382,6 @@ footer{
 body.dark .salawat-settings .ss-toggle,body.dark .salawat-settings .ss-field{color:#d9eadf}
 body.dark .salawat-settings .ss-status{color:#9db8a9}
 body.dark .salawat-settings select{background:#20362a;color:#e6f2e9;border-color:#3a5a48}
-
 
 .dhikr-reminder-box{background:#f1f7f1;border:1px solid #d8e8dc;border-radius:14px;padding:15px;margin:16px 0}
 .dhikr-reminder-box h3{margin:0 0 7px;color:#24543b;font-size:18px}
@@ -436,7 +431,6 @@ body.dark .tracker-note,body.dark .progress-info{color:#cfe0d5}
  <button id="installNoticeBtn" type="button">تثبيت</button>
  <button id="installNoticeClose" class="install-notice-close" type="button" aria-label="إغلاق">×</button>
 </div>
-
 
 <style>
 .account-strip{padding:10px;text-align:center;background:#edf4ee;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
@@ -494,7 +488,6 @@ body.dark .tracker-note,body.dark .progress-info{color:#cfe0d5}
 </nav>
 
 <div class="container">
-
 
  <div class="intro" id="intro">
   <h2 id="pageTitle">أذكار الصباح</h2>
@@ -722,7 +715,6 @@ count:100,
 source:"صحيح البخاري 6307 وصحيح مسلم 2702؛ كان النبي ﷺ يستغفر ويتوب إلى الله في اليوم مائة مرة، وليس العدد خاصًا بالصباح وحده"
 },
 ];
-
 
 // أذكار المساء
 
@@ -1193,7 +1185,6 @@ window.azkariProgressUseAccount = function(uid){
 };
 window.azkariProgressNotify = null;
 
-
 /* تشغيل الذكر المحدد باستخدام الصوت العربي المتاح على الجهاز */
 let activeDhikrAudioKey = null;
 let activeDhikrAudioButton = null;
@@ -1448,7 +1439,6 @@ function updateProgress(){
  " ذكر — المتبقي " + (total-completed);
 }
 
-
 let tasbeehCount=Number(localStorage.getItem("azkari_tasbeeh_count")||0);
 let tasbeehPhrase=localStorage.getItem("azkari_tasbeeh_phrase")||"سبحان الله";
 function renderTasbeeh(){
@@ -1465,7 +1455,6 @@ function renderTasbeeh(){
  document.getElementById("tasbeehTap").onclick=()=>{tasbeehCount++;localStorage.setItem("azkari_tasbeeh_count",String(tasbeehCount));document.getElementById("tasbeehCount").textContent=tasbeehCount;if(window.azkariRecordDhikr)window.azkariRecordDhikr(1);};
  document.getElementById("tasbeehReset").onclick=()=>{if(confirm("هل تريد تصفير عداد المسبحة؟")){tasbeehCount=0;localStorage.setItem("azkari_tasbeeh_count","0");document.getElementById("tasbeehCount").textContent="0";}};
 }
-
 
 
 /* ===== لينك مباشر للمسبحة: /?tasbeeh=salawat ===== */
@@ -1533,7 +1522,6 @@ function resetPage(){
   render();
  }
 }
-
 
 function dayLabel(date){
  return new Intl.DateTimeFormat("ar-EG",{weekday:"long",year:"numeric",month:"long",day:"numeric"}).format(date);
@@ -1619,7 +1607,6 @@ function renderTracker(){
  `;
 }
 
-
 // مواقيت الشروق والغروب والتنبيه قبل كل منهما بنصف ساعة
 const PRAYER_API = "https://api.aladhan.com/v1";
 const PRAYER_METHOD_EGYPT = 5; // الهيئة المصرية العامة للمساحة
@@ -1634,17 +1621,6 @@ function renderPrayerTimesPanel(){
  if(!el) return;
  el.innerHTML=`
   <h2>🕰️ مواقيت الشروق والغروب</h2>
-  <p>احسب مواقيت اليوم حسب موقعك، واضبط تنبيهًا قبل الشروق وقبل الغروب بنصف ساعة.</p>
-  <div class="action-row">
-   <button onclick="useDeviceLocation()">📍 تحديد موقعي تلقائيًا</button>
-   <button onclick="enableRealPush()" id="pushBtn">📲 تشغيل الإشعارات (والموقع مقفول)</button>
-  </div>
-  <div class="action-row">
-   <input id="prayerCityInput" placeholder="اكتب مدينتك، مثل: أبو حماد" value="${escapePrayerHtml(prayerCity)}">
-   <button onclick="loadPrayerTimesByCity()">استخدام المدينة</button>
-  </div>
-  <div id="prayerLocationStatus" class="muted">${prayerLocationLabel ? 'الموقع المحفوظ: '+escapePrayerHtml(prayerLocationLabel) : 'لم يتم تحديد الموقع بعد.'}</div>
-  <div id="prayerTimesResult"><p class="muted">حدد موقعك أو اكتب اسم مدينتك لعرض المواقيت.</p></div>
    <div class="dhikr-reminder-box">
     <h3>🤍 الصلاة على النبي ﷺ</h3>
     <div class="salawat-settings" id="salawatSettings">
@@ -1657,7 +1633,19 @@ function renderPrayerTimesPanel(){
      </div>
      <div id="ssStatus" class="ss-status"></div>
     </div>
-   </div>`;
+   </div>
+  <p>احسب مواقيت اليوم حسب موقعك، واضبط تنبيهًا قبل الشروق وقبل الغروب بنصف ساعة.</p>
+  <div class="action-row">
+   <button onclick="useDeviceLocation()">📍 تحديد موقعي تلقائيًا</button>
+   <button onclick="enableRealPush()" id="pushBtn">📲 تشغيل الإشعارات (والموقع مقفول)</button>
+  </div>
+  <div class="action-row">
+   <input id="prayerCityInput" placeholder="اكتب مدينتك، مثل: أبو حماد" value="${escapePrayerHtml(prayerCity)}">
+   <button onclick="loadPrayerTimesByCity()">استخدام المدينة</button>
+  </div>
+  <div id="prayerLocationStatus" class="muted">${prayerLocationLabel ? 'الموقع المحفوظ: '+escapePrayerHtml(prayerLocationLabel) : 'لم يتم تحديد الموقع بعد.'}</div>
+  <div id="prayerTimesResult"><p class="muted">حدد موقعك أو اكتب اسم مدينتك لعرض المواقيت.</p></div>
+`;
  if(prayerCoordinates) fetchPrayerTimes(prayerCoordinates.lat,prayerCoordinates.lon,prayerLocationLabel || 'موقعي');
  else if(prayerCity) fetchPrayerTimesByCity(prayerCity);
  else showCachedPrayerTimesIfAvailable();
@@ -1873,7 +1861,6 @@ function updateNextAdhanCountdown(times){
  if(clockEl)clockEl.textContent='موعد الأذان: '+next.target.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit',hour12:true});
  if(countEl)countEl.textContent=`${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')} متبقي`;
 }
-
 
 /* ===== إشعارات Web Push (تشتغل والموقع مقفول) ===== */
 const VAPID_PUBLIC = 'BD8YGXmIpuDD_JP4aiVJftZibXGdkReecrVLLmr1iVWftrxZKR6_0Lwz6Oj5PYNZS526gHTsUNzRXxt1m5bV-EM';
@@ -2470,7 +2457,6 @@ function stopProphetReminder(){
 })();
 
 </script>
-
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
