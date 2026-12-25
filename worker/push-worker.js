@@ -25,7 +25,7 @@ const REMINDER_SPACING_MIN = 120; // المسافة بين كل تذكير وا�
 const SALAWAT_ENABLED = true;
 const SALAWAT_EVERY_MIN = 30;                     // كل نص ساعة
 const SALAWAT_WINDOW_START = 'thursday_maghrib';  // أو 'friday_fajr'
-const SALAWAT_WINDOW_END = 'friday_midnight';    // 'friday_maghrib' أو 'friday_midnight' (لحد آخر ليلة الجمعة)
+const SALAWAT_WINDOW_END = 'friday_maghrib';     // نهاية النافذة: مغرب الجمعة ('friday_midnight' لو عايزها لآخر الليل)
 const SALAWAT_URL = 'https://moelmasry9999.github.io/Azkari/?tasbeeh=salawat';
 const SALAWAT_PHRASE = 'اللهم صل وسلم وبارك على نبينا محمد';
 /* لفظ البيهقي — الحديث اللي بيفتتح به تذكير يوم الجمعة */
@@ -258,6 +258,41 @@ function periodFor(now, timings) {
   return { period: 'evening', date: shiftDate(now.date, -1) };
 }
 
+/* ===== إعدادات كل جهاز ===== */
+const SALAWAT_MIN_EVERY = 5;
+const SALAWAT_ALLOWED_EVERY = [5, 15, 30, 60];
+const SALAWAT_DEFAULT_FROM = 8;
+const SALAWAT_DEFAULT_TO = 23;
+
+function normaliseSettings(input) {
+  if (!input || typeof input !== 'object') return null;
+  const on = !!input.on;
+  let every = Number(input.everyMin);
+  if (!SALAWAT_ALLOWED_EVERY.includes(every)) every = 30;
+  if (every < SALAWAT_MIN_EVERY) every = SALAWAT_MIN_EVERY;
+  let from = Number(input.fromHour);
+  let to = Number(input.toHour);
+  if (!Number.isInteger(from) || from < 0 || from > 23) from = SALAWAT_DEFAULT_FROM;
+  if (!Number.isInteger(to) || to < 0 || to > 24) to = SALAWAT_DEFAULT_TO;
+  if (to === 0) to = 24;
+  return { on, everyMin: every, fromHour: from, toHour: to };
+}
+
+function hourInWindow(h, from, to) {
+  if (from === to) return true;
+  if (from < to) return h >= from && h < to;
+  return h >= from || h < to;
+}
+
+function salawatPayloadForIndex(idx, isFriday) {
+  if (isFriday && idx === 0) {
+    return { title: 'الصلاة على النبي ﷺ', body: FRIDAY_HADITH, icon: './icon-192.png', url: SALAWAT_URL, tag: 'azkari-salawat' };
+  }
+  const n = isFriday ? idx - 1 : idx;
+  const v = SALAWAT_VIRTUES[((n % SALAWAT_VIRTUES.length) + SALAWAT_VIRTUES.length) % SALAWAT_VIRTUES.length];
+  return { title: 'الصلاة على النبي ﷺ', body: v, icon: './icon-192.png', url: SALAWAT_URL, tag: 'azkari-salawat' };
+}
+
 /* ===== نافذة الجمعة ===== */
 function salawatWindow(now, timings) {
   const fajr = hm(timings.Fajr);
@@ -367,6 +402,41 @@ export default {
       return json({ ok: true, period, date: p.date, key: sk });
     }
 
+    /* قراءة وحفظ إعدادات تذكير الصلاة على النبي لجهاز */
+    if (url.pathname === '/settings') {
+      const endpoint = url.searchParams.get('endpoint') || '';
+      if (req.method === 'GET') {
+        if (!endpoint) return json({ ok: false, reason: 'no endpoint' }, 400);
+        const id = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint));
+        const key = 'sub:' + u8ToB64url(new Uint8Array(id)).slice(0, 32);
+        const raw = await env.SUBS.get(key);
+        if (!raw) return json({ ok: false, reason: 'not subscribed' }, 404);
+        let rec = {};
+        try { rec = JSON.parse(raw); } catch (e) {}
+        return json({ ok: true, settings: rec.settings || null });
+      }
+      if (req.method === 'POST') {
+        let body = {};
+        try { body = await req.json(); } catch (e) { return json({ ok: false }, 400); }
+        if (!body.endpoint) return json({ ok: false, reason: 'no endpoint' }, 400);
+        const id = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body.endpoint));
+        const key = 'sub:' + u8ToB64url(new Uint8Array(id)).slice(0, 32);
+        const raw = await env.SUBS.get(key);
+        if (!raw) return json({ ok: false, reason: 'not subscribed' }, 404);
+        let rec = {};
+        try { rec = JSON.parse(raw); } catch (e) {}
+        if (body.everyMin != null && Number(body.everyMin) < SALAWAT_MIN_EVERY) {
+          return json({ ok: false, reason: 'too frequent' }, 400);
+        }
+        const settings = normaliseSettings(body);
+        if (!settings) return json({ ok: false, reason: 'bad settings' }, 400);
+        rec.settings = settings;
+        rec.salawat = settings.on;
+        await env.SUBS.put(key, JSON.stringify(rec));
+        return json({ ok: true, settings });
+      }
+    }
+
     /* تشغيل/إيقاف تذكير الصلاة على النبي لجهاز معيّن */
     if (url.pathname === '/salawat' && req.method === 'POST') {
       let body = {};
@@ -417,30 +487,64 @@ export default {
     const trace = { at: new Date().toISOString(), mins: now.mins };
     try {
       const timings = await todayTimings(now);
+      const isFriday = now.wd === 5;
+      const subs = await listSubs(env);
+      const gotSalawat = new Set();
 
-      /* أولوية لنافذة الجمعة: كل نص ساعة فضل من الأربعين لكل الأجهزة */
-      if (SALAWAT_ENABLED) {
-        const win = salawatWindow(now, timings);
-        if (win.open) {
-          trace.mode = 'salawat';
-          trace.key = win.key;
-          if (now.mi % SALAWAT_EVERY_MIN !== 0) {
-            trace.note = 'off-slot';
-            await env.SUBS.put('lastcron', JSON.stringify(trace));
-            return;
+      /* ١) الأجهزة اللي عندها إعدادات خاصة: كل يوم جوه نافذتها */
+      let dailySent = 0;
+      for (const item of subs) {
+        const cfg = item.sub.settings;
+        if (!cfg || !cfg.on || item.sub.salawat === false) continue;
+        if (!hourInWindow(now.h, cfg.fromHour, cfg.toHour)) continue;
+        const key = 'sal:' + item.key.slice(4) + ':' + now.date;
+        const st = await readState(env, key);
+        if (st.lastMs && (Date.now() - st.lastMs) < cfg.everyMin * 60000) continue;
+        const idx = st.sent || 0;
+        try {
+          const status = await sendPush(item.sub, env, salawatPayloadForIndex(idx, isFriday));
+          if (status === 404 || status === 410) { await env.SUBS.delete(item.key); continue; }
+          if (status >= 200 && status < 300) {
+            st.sent = idx + 1;
+            st.lastMs = Date.now();
+            st.at = new Date().toISOString();
+            await env.SUBS.put(key, JSON.stringify(st));
+            gotSalawat.add(item.key);
+            dailySent++;
           }
-          const r = await sendSalawatTick(env, win.key);
-          trace.salawat = r;
-          await env.SUBS.put('lastcron', JSON.stringify(trace));
-          if (!r.done && r.ok > 0) {
-            await env.SUBS.put('lastprayer', JSON.stringify({ at: new Date().toISOString(), prayer: 'salawat', res: { total: r.ok + r.dead + r.failed, ok: r.ok, dead: r.dead } }));
+        } catch (e) { trace.salawatError = String(e); }
+      }
+      if (dailySent) trace.dailySent = dailySent;
+
+      /* ٢) الأجهزة من غير إعدادات: سلوك الجمعة القديم (نافذة الخميس مغرب → الجمعة مغرب) */
+      const win = salawatWindow(now, timings);
+      if (SALAWAT_ENABLED && win.open && now.mi % SALAWAT_EVERY_MIN === 0) {
+        const legacy = subs.filter((x) => !x.sub.settings && x.sub.salawat !== false);
+        if (legacy.length) {
+          const st = await readState(env, 'salawat:' + win.key);
+          const sent = st.sent || 0;
+          if (sent <= SALAWAT_VIRTUES.length) {
+            const payload = salawatPayload(sent);
+            let ok = 0;
+            for (const item of legacy) {
+              try {
+                const status = await sendPush(item.sub, env, payload);
+                if (status === 404 || status === 410) { await env.SUBS.delete(item.key); continue; }
+                if (status >= 200 && status < 300) { ok++; gotSalawat.add(item.key); }
+              } catch (e) {}
+            }
+            if (ok > 0) {
+              st.sent = sent + 1;
+              st.at = new Date().toISOString();
+              await env.SUBS.put('salawat:' + win.key, JSON.stringify(st));
+            }
+            trace.legacySent = ok;
           }
-          return;
         }
       }
 
+      /* ٣) تذكير الأذكار — بس لأي جهاز ما استلمش صلاة على النبي في نفس الدورة */
       const p = periodFor(now, timings);
-      /* قد إيه فات من بداية الفترة: التذكير رقم ن بيتبعت بعد n × المسافة */
       const fajrMins = hm(timings.Fajr);
       const periodStart = p.period === 'morning' ? fajrMins : hm(timings.Asr);
       const elapsed = (p.period === 'evening' && now.mins < fajrMins)
@@ -448,11 +552,10 @@ export default {
         : (now.mins - periodStart);
       trace.period = p.period;
       trace.date = p.date;
-      trace.elapsed = elapsed;
 
-      const subs = await listSubs(env);
       const groups = new Map();
       for (const item of subs) {
+        if (gotSalawat.has(item.key)) continue;
         const uk = userKeyFor(item);
         if (!groups.has(uk)) groups.set(uk, []);
         groups.get(uk).push(item);
@@ -465,7 +568,6 @@ export default {
         if (st.started) { skippedStarted++; continue; }
         if ((st.sent || 0) >= MAX_REMINDERS) { skippedCap++; continue; }
         if (elapsed < (st.sent || 0) * REMINDER_SPACING_MIN) { skippedNotDue++; continue; }
-        /* مسافة دنيا بين أي تذكيرين، حتى لو الفترة بدأت من زمان (مثلاً أول تشغيل) */
         if (st.sent && st.lastMs && (Date.now() - st.lastMs) < REMINDER_SPACING_MIN * 60000) { skippedNotDue++; continue; }
         let okAny = false;
         for (const item of items) {
