@@ -1818,7 +1818,7 @@ function updateNextAdhanCountdown(times){
 
 /* ===== إشعارات Web Push (تشتغل والموقع مقفول) ===== */
 const VAPID_PUBLIC = 'BD8YGXmIpuDD_JP4aiVJftZibXGdkReecrVLLmr1iVWftrxZKR6_0Lwz6Oj5PYNZS526gHTsUNzRXxt1m5bV-EM';
-const PUSH_ENDPOINT = ''; /* رابط الـWorker بعد ما ننشره */
+const PUSH_ENDPOINT = 'https://azkari-push.azkaripush.workers.dev'; /* سيرفر الإشعارات (Cloudflare Worker) */
 
 function vapidKeyToU8(base64String){
   const pad = '='.repeat((4 - base64String.length % 4) % 4);
@@ -1827,6 +1827,10 @@ function vapidKeyToU8(base64String){
   const out = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
   return out;
+}
+
+function pushManagerSubscribe(reg, keyB64){
+  return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKeyToU8(keyB64) });
 }
 
 async function enableRealPush(){
@@ -1838,12 +1842,28 @@ async function enableRealPush(){
   if (perm !== 'granted') { alert('لازم توافق على الإشعارات عشان توصلك.'); return; }
   let keyB64 = VAPID_PUBLIC;
   if (PUSH_ENDPOINT) {
-    try { keyB64 = (await (await fetch(PUSH_ENDPOINT + '/vapid')).text()).trim() || VAPID_PUBLIC; } catch (e) {}
+    try {
+      const r = await fetch(PUSH_ENDPOINT + '/vapid', { cache: 'no-store' });
+      const k = r.ok ? (await r.text()).trim() : '';
+      if (!k) throw new Error('no key');
+      keyB64 = k;
+    } catch (e) {
+      alert('ماقدرتش أوصل لسيرفر الإشعارات. اتأكد من النت وجرّب تاني.');
+      return;
+    }
   }
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
+  if (sub) {
+    let cur = '';
+    try {
+      const raw = sub.options && sub.options.applicationServerKey;
+      if (raw) cur = btoa(String.fromCharCode.apply(null, new Uint8Array(raw))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    } catch (e) {}
+    if (cur && cur !== keyB64) { try { await sub.unsubscribe(); } catch (e) {} sub = null; }
+  }
   if (!sub) {
-    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKeyToU8(keyB64) });
+    sub = await pushManagerSubscribe(reg, keyB64);
   }
   const json = sub.toJSON();
   try { localStorage.setItem('azkari_push_sub', JSON.stringify(json)); } catch (e) {}
