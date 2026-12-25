@@ -261,27 +261,14 @@ function periodFor(now, timings) {
 /* ===== إعدادات كل جهاز ===== */
 const SALAWAT_MIN_EVERY = 5;
 const SALAWAT_ALLOWED_EVERY = [5, 15, 30, 60];
-const SALAWAT_DEFAULT_FROM = 8;
-const SALAWAT_DEFAULT_TO = 23;
-
+/* النافذة بقت اليوم كله: من 00:00 لـ 24:00، مش متخزنة ومش قابلة للتغيير من الصفحة */
 function normaliseSettings(input) {
   if (!input || typeof input !== 'object') return null;
   const on = !!input.on;
   let every = Number(input.everyMin);
   if (!SALAWAT_ALLOWED_EVERY.includes(every)) every = 30;
   if (every < SALAWAT_MIN_EVERY) every = SALAWAT_MIN_EVERY;
-  let from = Number(input.fromHour);
-  let to = Number(input.toHour);
-  if (!Number.isInteger(from) || from < 0 || from > 23) from = SALAWAT_DEFAULT_FROM;
-  if (!Number.isInteger(to) || to < 0 || to > 24) to = SALAWAT_DEFAULT_TO;
-  if (to === 0) to = 24;
-  return { on, everyMin: every, fromHour: from, toHour: to };
-}
-
-function hourInWindow(h, from, to) {
-  if (from === to) return true;
-  if (from < to) return h >= from && h < to;
-  return h >= from || h < to;
+  return { on, everyMin: every };
 }
 
 function salawatPayloadForIndex(idx, isFriday) {
@@ -367,8 +354,17 @@ export default {
       const already = await env.SUBS.get(key);
       const uid = body.uid ? String(body.uid).slice(0, 64) : '';
       let salawat = true;
-      if (already) { try { const prev = JSON.parse(already); if (prev && prev.salawat === false) salawat = false; } catch (e) {} }
-      await env.SUBS.put(key, JSON.stringify({ ...sub, uid, salawat }));
+      let settings = null;
+      if (already) {
+        try {
+          const prev = JSON.parse(already);
+          if (prev && prev.salawat === false) salawat = false;
+          if (prev && prev.settings) settings = prev.settings;
+        } catch (e) {}
+      }
+      const rec = { ...sub, uid, salawat };
+      if (settings) { rec.settings = settings; rec.salawat = !!settings.on; }
+      await env.SUBS.put(key, JSON.stringify(rec));
       /* إشعار تجريبي فوري أول مرة بس — التسجيل المتكرر من الموقع ميبعتش إشعار كل مرة */
       let st = 0;
       if (!already) { try { st = await sendPush(sub, env, reminderPayload('evening')); } catch (e) { st = -1; } }
@@ -413,7 +409,8 @@ export default {
         if (!raw) return json({ ok: false, reason: 'not subscribed' }, 404);
         let rec = {};
         try { rec = JSON.parse(raw); } catch (e) {}
-        return json({ ok: true, settings: rec.settings || null });
+        const st = normaliseSettings(rec.settings);
+        return json({ ok: true, settings: st });
       }
       if (req.method === 'POST') {
         let body = {};
@@ -496,7 +493,7 @@ export default {
       for (const item of subs) {
         const cfg = item.sub.settings;
         if (!cfg || !cfg.on || item.sub.salawat === false) continue;
-        if (!hourInWindow(now.h, cfg.fromHour, cfg.toHour)) continue;
+        /* اليوم كله: مفيش نافذة ساعات */
         const key = 'sal:' + item.key.slice(4) + ':' + now.date;
         const st = await readState(env, key);
         if (st.lastMs && (Date.now() - st.lastMs) < cfg.everyMin * 60000) continue;
