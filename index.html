@@ -374,13 +374,17 @@ footer{
 .install-notice button{border:0;border-radius:10px;padding:9px 13px;background:#f2d88c;color:#173c2b;font:700 13px Cairo,sans-serif;white-space:nowrap;cursor:pointer}
 .install-notice .install-notice-close{background:transparent;color:#fff;font-size:22px;padding:2px 5px;line-height:1}
 @media(min-width:700px){.install-notice{bottom:20px}}
-.salawat-settings{margin-top:10px;padding:10px;border:1px solid #d7e8dc;border-radius:12px;background:#f6fbf7}
-.salawat-settings .ss-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;font:14px Cairo,sans-serif;color:#244333}
-.salawat-settings select{border:1px solid #cbd9ce;border-radius:9px;padding:7px 9px;font:inherit;background:#fff}
-.salawat-settings button{border:0;border-radius:9px;padding:8px 16px;background:#287451;color:#fff;font:700 13px Cairo,sans-serif;cursor:pointer}
-.salawat-settings .ss-check{display:flex;align-items:center;gap:6px}
-body.dark .salawat-settings{background:#1b2f24;border-color:#3a5a48;color:#d9eadf}
-body.dark .salawat-settings .ss-row{color:#d9eadf}
+.salawat-settings{margin-top:2px;display:flex;flex-direction:column;gap:11px}
+.salawat-settings .ss-toggle{display:flex;align-items:center;gap:8px;font:700 14px Cairo,sans-serif;color:#24543b;cursor:pointer;user-select:none}
+.salawat-settings .ss-toggle input{width:19px;height:19px;margin:0;accent-color:#287451;flex:0 0 auto}
+.salawat-settings .ss-fields{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.salawat-settings .ss-field{display:flex;align-items:center;gap:6px;flex:1 1 92px;max-width:168px;min-width:0;font:13px Cairo,sans-serif;color:#3c5a49}
+.salawat-settings select{flex:1 1 auto;min-width:0;border:1px solid #cbd9ce;border-radius:9px;padding:8px 6px;font:13px Cairo,sans-serif;background:#fff;color:#244333}
+.salawat-settings #ssSave{flex:0 0 auto;border:0;border-radius:9px;padding:9px 18px;background:#287451;color:#fff;font:700 13px Cairo,sans-serif;cursor:pointer}
+.salawat-settings .ss-status{font-size:12px;color:#52685a;min-height:15px}
+@media(max-width:430px){.salawat-settings #ssSave{flex:1 1 100%}}
+body.dark .salawat-settings .ss-toggle,body.dark .salawat-settings .ss-field{color:#d9eadf}
+body.dark .salawat-settings .ss-status{color:#9db8a9}
 body.dark .salawat-settings select{background:#20362a;color:#e6f2e9;border-color:#3a5a48}
 
 
@@ -1642,35 +1646,18 @@ function renderPrayerTimesPanel(){
   <div id="prayerLocationStatus" class="muted">${prayerLocationLabel ? 'الموقع المحفوظ: '+escapePrayerHtml(prayerLocationLabel) : 'لم يتم تحديد الموقع بعد.'}</div>
   <div id="prayerTimesResult"><p class="muted">حدد موقعك أو اكتب اسم مدينتك لعرض المواقيت.</p></div>
    <div class="dhikr-reminder-box">
-    <h3>🤍 تذكير بالصلاة على النبي ﷺ</h3>
-    <p>اختر المدة التي تناسبك ليصلك تذكير متكرر: «اللهم صلِّ وسلم على نبينا محمد».</p>
-    <div class="dhikr-reminder-controls">
-     <label for="dhikrReminderInterval">التذكير كل (بالدقائق)</label>
-     <input id="dhikrReminderInterval" type="number" inputmode="numeric" min="1" max="1440" step="1" value="60" aria-label="عدد دقائق التذكير" style="max-width:130px">
-     <button type="button" onclick="startProphetReminder()">▶️ تشغيل التذكير</button>
-     <button type="button" onclick="stopProphetReminder()" style="background:#a83e3e">⏹ إلغاء التذكير</button>
-    </div>
-    <div id="dhikrReminderStatus" class="dhikr-reminder-status">التذكير متوقف حاليًا.</div>
+    <h3>🤍 الصلاة على النبي ﷺ</h3>
     <div class="salawat-settings" id="salawatSettings">
-     <div class="ss-row">
-      <label class="ss-check"><input type="checkbox" id="ssOn"> تذكير يومي بالصلاة على النبي</label>
-      <label>كل <select id="ssEvery"><option value="5">٥ دقايق</option><option value="15">١٥ دقيقة</option><option value="30">٣٠ دقيقة</option><option value="60">ساعة</option></select></label>
-     </div>
-     <div class="ss-row">
-      <label>من <select id="ssFrom"></select></label>
-      <label>لـ <select id="ssTo"></select></label>
+     <label class="ss-toggle"><input type="checkbox" id="ssOn"><span>تذكير يومي</span></label>
+     <div class="ss-fields">
+      <label class="ss-field">كل <select id="ssEvery" aria-label="كل كام دقيقة"><option value="5">5 دقايق</option><option value="15">15 دقيقة</option><option value="30">30 دقيقة</option><option value="60">ساعة</option></select></label>
+      <label class="ss-field">من <select id="ssFrom" aria-label="من الساعة"></select></label>
+      <label class="ss-field">لـ <select id="ssTo" aria-label="لـ الساعة"></select></label>
       <button type="button" id="ssSave">حفظ</button>
      </div>
-     <div id="ssStatus" class="dhikr-reminder-status">جارٍ التحميل…</div>
+     <div id="ssStatus" class="ss-status"></div>
     </div>
-   </div>
-   <div class="notice">التذكير بيوصلك من السيرفر — الموقع ممكن يكون مقفول خالص. يوم الجمعة وليلتها بيوصلك فضل من فضائل الصلاة على النبي كل نص ساعة، والضغط على الإشعار بيفتح المسبحة جاهزة. لو المتصفح مش بيدعم الإشعارات، بيشتغل تذكير داخل الصفحة بالمدة اللي تختارها.</div>
-  <p class="muted">مصدر الحساب: AlAdhan API، مع اختيار طريقة الهيئة المصرية العامة للمساحة. قد تختلف الدقائق عن تقويم المسجد أو الجهة الرسمية المحلية؛ راجع التقويم المعتمد في منطقتك.</p>`;
- const savedReminder=getProphetReminderConfig();
- const reminderSelect=document.getElementById('dhikrReminderInterval');
- if(savedReminder?.intervalMinutes && reminderSelect)reminderSelect.value=String(savedReminder.intervalMinutes);
- if(savedReminder?.enabled)updateProphetReminderStatus(savedReminder.mode==='push'?'التذكير مفعّل من السيرفر: يوصل يوم الجمعة وليلتها حتى والموقع مقفول.':'التذكير مفعّل داخل الصفحة: كل '+savedReminder.intervalMinutes+' دقيقة (المتصفح لا يدعم الإشعارات من السيرفر).');
- else updateProphetReminderStatus('التذكير متوقف حاليًا.');
+   </div>`;
  if(prayerCoordinates) fetchPrayerTimes(prayerCoordinates.lat,prayerCoordinates.lon,prayerLocationLabel || 'موقعي');
  else if(prayerCity) fetchPrayerTimesByCity(prayerCity);
  else showCachedPrayerTimesIfAvailable();
@@ -2104,6 +2091,7 @@ function ssFillHours(){
  if (!from.value || from.selectedIndex <= 0) from.value = '8';
  if (!to.value || to.selectedIndex <= 0) to.value = '23';
 }
+function ssHH(h){ const n = Number(h); return String(n).padStart(2,'0') + ':00'; }
 function ssSetStatus(msg){
  const el = document.getElementById('ssStatus');
  if (el) el.textContent = msg;
@@ -2111,10 +2099,10 @@ function ssSetStatus(msg){
 async function loadSalawatSettings(){
  ssFillHours();
  const ep = ssEndpoint();
- if (!ep || !PUSH_ENDPOINT) { ssSetStatus('فعّل الإشعارات الأول عشان تقدر تظبط التذكير.'); return; }
+ if (!ep || !PUSH_ENDPOINT) { ssSetStatus('فعّل الإشعارات الأول.'); return; }
  try {
   const r = await fetch(PUSH_ENDPOINT + '/settings?endpoint=' + encodeURIComponent(ep), { cache: 'no-store' });
-  if (!r.ok) { ssSetStatus('مش قادر أجيب الإعدادات دلوقتي.'); return; }
+  if (!r.ok) { ssSetStatus('تعذّر التحميل.'); return; }
   const j = await r.json();
   const st = j && j.settings;
   const on = document.getElementById('ssOn');
@@ -2126,19 +2114,18 @@ async function loadSalawatSettings(){
    if (every) every.value = String(st.everyMin || 30);
    if (from) from.value = String(st.fromHour ?? 8);
    if (to) to.value = String(st.toHour ?? 23);
-   ssSetStatus(st.on ? ('التذكير شغال من السيرفر: كل ' + st.everyMin + ' دقيقة من ' + String(st.fromHour).padStart(2,'0') + ':00 لـ ' + String(st.toHour).padStart(2,'0') + ':00.') : 'التذكير اليومي متوقف.');
+   ssSetStatus(st.on ? 'شغال ✓' : 'متوقف');
   } else {
    if (on) on.checked = false;
    if (every) every.value = '30';
    if (from) from.value = '8';
    if (to) to.value = '23';
-   ssSetStatus('مفيش إعدادات محفوظة — يوم الجمعة بيوصلك تلقائيًا.');
+   ssSetStatus('متوقف');
   }
- } catch (e) { ssSetStatus('مش قادر أجيب الإعدادات دلوقتي.'); }
+ } catch (e) { ssSetStatus('تعذّر التحميل.'); }
 }
 async function saveSalawatSettings(){
  const ep = ssEndpoint();
- if (!ep || !PUSH_ENDPOINT) { ssSetStatus('فعّل الإشعارات الأول.'); return; }
  const body = {
   endpoint: ep,
   on: !!(document.getElementById('ssOn') && document.getElementById('ssOn').checked),
@@ -2146,15 +2133,32 @@ async function saveSalawatSettings(){
   fromHour: Number(document.getElementById('ssFrom') ? document.getElementById('ssFrom').value : 8),
   toHour: Number(document.getElementById('ssTo') ? document.getElementById('ssTo').value : 23)
  };
- if (body.everyMin < 5) { ssSetStatus('أقل مدة ٥ دقايق.'); return; }
+ if (body.everyMin < 5) { ssSetStatus('أقل مدة 5 دقايق.'); return; }
+ if (!ep || !PUSH_ENDPOINT) {
+  if (!pushSupported()) {
+   try {
+    if (body.on) {
+     localStorage.setItem(PROPHET_REMINDER_KEY, JSON.stringify({enabled:true,mode:'local',intervalMinutes:body.everyMin,nextAt:Date.now()+body.everyMin*60000}));
+     startProphetReminderLoop();
+     ssSetStatus('اتحفظ ✓ (وانت فاتح الصفحة)');
+    } else {
+     stopProphetReminder();
+     ssSetStatus('اتحفظ ✓ متوقف');
+    }
+   } catch (e) { ssSetStatus('تعذّر الحفظ.'); }
+   return;
+  }
+  ssSetStatus('فعّل الإشعارات الأول.');
+  return;
+ }
  ssSetStatus('جارٍ الحفظ…');
  try {
   const r = await fetch(PUSH_ENDPOINT + '/settings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json();
-  if (!r.ok || !j.ok) { ssSetStatus('ماحفظتش: ' + ((j && j.reason) || r.status)); return; }
+  if (!r.ok || !j.ok) { ssSetStatus('تعذّر الحفظ.'); return; }
   const st = j.settings || body;
-  ssSetStatus(st.on ? ('اتحفظ ✅ هيوصلك كل ' + st.everyMin + ' دقيقة من ' + String(st.fromHour).padStart(2,'0') + ':00 لـ ' + String(st.toHour).padStart(2,'0') + ':00.') : 'اتحفظ ✅ التذكير اليومي متوقف.');
- } catch (e) { ssSetStatus('ماحفظتش، جرّب تاني.'); }
+  ssSetStatus(st.on ? 'اتحفظ ✓ شغال' : 'اتحفظ ✓ متوقف');
+ } catch (e) { ssSetStatus('تعذّر الحفظ.'); }
 }
 document.addEventListener('click', (e) => {
  if (e.target && e.target.id === 'ssSave') saveSalawatSettings();
