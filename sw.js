@@ -1,4 +1,4 @@
-const CACHE_NAME = 'azkari-pwa-v102';
+const CACHE_NAME = 'azkari-pwa-v103';
 const AZKARI_ABS_URL = 'https://moelmasry9999.github.io/Azkari/';
 
 const CORE_ASSETS = [
