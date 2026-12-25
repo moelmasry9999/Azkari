@@ -1401,6 +1401,9 @@ function increment(index){
  if(counts[key] > 0){
   counts[key]--;
   if(window.azkariRecordDhikr)window.azkariRecordDhikr(1);
+  if(page === "morning" || page === "evening"){
+   try { reportDhikrStarted(false); } catch (e) {}
+  }
   save();
   render();
  }
@@ -1893,7 +1896,7 @@ async function enableRealPush(){
       const r = await fetch(PUSH_ENDPOINT + '/subscribe', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ sub: json, tz: 'Africa/Cairo', city: (typeof prayerCity !== 'undefined' ? prayerCity : '') })
+        body: JSON.stringify({ sub: json, tz: 'Africa/Cairo', city: (typeof prayerCity !== 'undefined' ? prayerCity : ''), uid: pushAccountId() })
       });
       if (!r.ok) throw new Error('bad status');
     } catch (e) {
@@ -2084,6 +2087,44 @@ function storedPushSub(){
  } catch (e) { return null; }
 }
 
+function pushAccountId(){
+ try { return (typeof currentUser !== 'undefined' && currentUser && currentUser.uid) ? currentUser.uid : ''; } catch (e) { return ''; }
+}
+
+/* إبلاغ السيرفر إن المستخدم بدأ أذكار الفترة، فالتذكيرات تقف عنه */
+let pushProgressSent = { period: '', at: 0 };
+async function reportDhikrStarted(force){
+ if (!PUSH_ENDPOINT) return;
+ const period = (page === 'morning' || page === 'evening') ? page : ((pickDefaultAzkarPage() === 'evening') ? 'evening' : 'morning');
+ const now = Date.now();
+ if (!force && pushProgressSent.period === period && (now - pushProgressSent.at) < 5 * 60 * 1000) return;
+ pushProgressSent = { period, at: now };
+ let endpoint = '';
+ try { const st = storedPushSub(); if (st && st.endpoint) endpoint = st.endpoint; } catch (e) {}
+ const uid = pushAccountId();
+ if (!uid && !endpoint) return;
+ try {
+  await fetch(PUSH_ENDPOINT + '/progress', {
+   method: 'POST',
+   headers: { 'content-type': 'application/json' },
+   body: JSON.stringify({ uid, endpoint, period })
+  });
+ } catch (e) {}
+}
+
+/* لو المستخدم بدأ الفترة دي قبل كده (عدادات ناقصة) نبلّغ السيرفر وقت الفتح */
+function reportIfAlreadyStarted(){
+ if (page !== 'morning' && page !== 'evening') return;
+ try {
+  const data = getData();
+  const started = data.some((item, index) => {
+   const k = page + '_' + index;
+   return (counts[k] ?? item.count) < item.count;
+  });
+  if (started) reportDhikrStarted(true);
+ } catch (e) {}
+}
+
 function showPushDebug(info){
  const lines = [
   'صلاحية الإشعارات: ' + info.perm,
@@ -2170,7 +2211,7 @@ async function syncPushState(){
     await withTimeout(fetch(PUSH_ENDPOINT + '/subscribe', {
      method: 'POST',
      headers: { 'content-type': 'application/json' },
-     body: JSON.stringify({ sub: local, tz: 'Africa/Cairo', city: (typeof prayerCity !== 'undefined' ? prayerCity : '') })
+     body: JSON.stringify({ sub: local, tz: 'Africa/Cairo', city: (typeof prayerCity !== 'undefined' ? prayerCity : ''), uid: pushAccountId() })
     }), 5000);
    } catch (e) {}
   }
@@ -2184,7 +2225,7 @@ async function syncPushState(){
    await withTimeout(fetch(PUSH_ENDPOINT + '/subscribe', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ sub: sub.toJSON(), tz: 'Africa/Cairo', city: (typeof prayerCity !== 'undefined' ? prayerCity : '') })
+    body: JSON.stringify({ sub: sub.toJSON(), tz: 'Africa/Cairo', city: (typeof prayerCity !== 'undefined' ? prayerCity : ''), uid: pushAccountId() })
    }), 5000);
   } catch (e) {}
  }
@@ -2196,6 +2237,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncPushState);
 else syncPushState();
 setTimeout(syncPushState, 1500);
+setTimeout(() => { try { reportIfAlreadyStarted(); } catch (e) {} }, 2500);
 
 // جدولة تذكيري الشروق والغروب أثناء بقاء التطبيق/الصفحة مفتوحة.
 // إشعارات الويب لا يمكن ضمانها بعد إغلاق المتصفح دون Push server أو تطبيق أصلي.
