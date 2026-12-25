@@ -1,4 +1,4 @@
-const CACHE_NAME = 'azkari-pwa-v100';
+const CACHE_NAME = 'azkari-pwa-v101';
 const AZKARI_ABS_URL = 'https://moelmasry9999.github.io/Azkari/';
 
 const CORE_ASSETS = [
@@ -169,6 +169,12 @@ self.addEventListener('notificationclick', event => {
   } catch (e) { target = AZKARI_ABS_URL; }
 
   event.waitUntil((async () => {
+    /* نسيّب أثر للنيّة قبل فتح الصفحة، عشان لو النظام فتح التطبيق من غير الـ query */
+    try {
+      const c = await caches.open('azkari-intent');
+      await c.put('/__intent', new Response(JSON.stringify({ url: target, at: Date.now() }), { headers: { 'content-type': 'application/json' } }));
+    } catch (e) {}
+
     /* ١) لو فيه تاب مفتوح للموقع: روح عليه */
     try {
       const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
