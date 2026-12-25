@@ -1458,7 +1458,19 @@ function renderTasbeeh(){
 
 /* ===== لينك مباشر للمسبحة: /?tasbeeh=salawat ===== */
 const SALAWAT_PHRASE = "اللهم صل وسلم وبارك على نبينا محمد";
-function applyTasbeehDeepLink(){
+async function readPushIntent(){
+ try {
+  const c = await caches.open("azkari-intent");
+  const r = await c.match("/__intent");
+  if (!r) return "";
+  await c.delete("/__intent");
+  const j = await r.json();
+  if (j && j.at && (Date.now() - j.at) < 180000) return String(j.url || "");
+ } catch (e) {}
+ return "";
+}
+
+async function applyTasbeehDeepLink(){
  let want = "";
  try {
   const q = new URLSearchParams(location.search || "");
@@ -1467,6 +1479,14 @@ function applyTasbeehDeepLink(){
    want = location.hash.split("tasbeeh=")[1].split("&")[0].toLowerCase();
   }
  } catch (e) { want = ""; }
+
+ /* لو الإشعار فتح التطبيق من غير الـ query، نقرأ النية اللي الـ service worker سابها */
+ if (!want) {
+  const pending = await readPushIntent();
+  if (pending && pending.indexOf("tasbeeh=") !== -1) {
+   want = pending.split("tasbeeh=")[1].split("&")[0].toLowerCase();
+  }
+ }
  if (!want) return;
  const isSalawat = (want === "salawat" || want === "salah" || want === "صلوات" || want === "salawat40");
  if (!isSalawat) return;
