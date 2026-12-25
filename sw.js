@@ -1,4 +1,4 @@
-const CACHE_NAME = 'azkari-pwa-v94';
+const CACHE_NAME = 'azkari-pwa-v95';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -137,9 +137,16 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
-  const title = d.title || 'أذكاري';
+  let defTitle = 'أذكاري', defBody = 'وقت الأذكار';
+  try {
+    const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hour12: false }).format(new Date());
+    if (h >= 4 && h < 11) { defBody = 'وقت أذكار الصباح — افتح أذكاري واقراها'; }
+    else if (h >= 15 && h < 21) { defBody = 'وقت أذكار المساء — افتح أذكاري واقراها'; }
+    else { defBody = 'فاضل شوية على أذكارك — افتح أذكاري'; }
+  } catch (e) {}
+  const title = d.title || defTitle;
   const opts = {
-    body: d.body || 'وقت الأذكار',
+    body: d.body || defBody,
     icon: './icon-192.png',
     badge: './icon-192.png',
     dir: 'rtl',

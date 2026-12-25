@@ -1836,10 +1836,14 @@ async function enableRealPush(){
   }
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') { alert('لازم توافق على الإشعارات عشان توصلك.'); return; }
+  let keyB64 = VAPID_PUBLIC;
+  if (PUSH_ENDPOINT) {
+    try { keyB64 = (await (await fetch(PUSH_ENDPOINT + '/vapid')).text()).trim() || VAPID_PUBLIC; } catch (e) {}
+  }
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
   if (!sub) {
-    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKeyToU8(VAPID_PUBLIC) });
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKeyToU8(keyB64) });
   }
   const json = sub.toJSON();
   try { localStorage.setItem('azkari_push_sub', JSON.stringify(json)); } catch (e) {}

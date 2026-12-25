@@ -6,7 +6,7 @@
     Secrets:  VAPID_PRIVATE  (المفتاح الخاص base64url)
               VAPID_PUBLIC   (المفتاح العام base64url)
               ADMIN_KEY      (أي كلمة سر تختارها لاستخدام /send للتجربة)
-  الـcron: */15 * * * *
+  الـcron: كل ١٥ دقيقة (0,15,30,45 في كل ساعة)
 */
 
 const CITY = 'Zagazig';
@@ -27,6 +27,17 @@ function u8ToB64url(u8) {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+async function getKeys(env) {
+  const stored = await env.SUBS.get('vapid');
+  if (stored) return JSON.parse(stored);
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const pubRaw = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
+  const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+  const keys = { pub: u8ToB64url(pubRaw), priv: jwk.d };
+  await env.SUBS.put('vapid', JSON.stringify(keys));
+  return keys;
+}
+
 async function vapidAuth(endpoint, env) {
   const aud = new URL(endpoint).origin;
   const header = { typ: 'JWT', alg: 'ES256' };
@@ -37,19 +48,21 @@ async function vapidAuth(endpoint, env) {
   };
   const enc = (o) => u8ToB64url(new TextEncoder().encode(JSON.stringify(o)));
   const unsigned = enc(header) + '.' + enc(payload);
+  const k = await getKeys(env);
+  const raw = b64urlToU8(k.pub);
   const key = await crypto.subtle.importKey(
     'jwk',
     {
-      kty: 'EC', crv: 'P-256', d: env.VAPID_PRIVATE,
-      x: b64urlToU8(env.VAPID_PUBLIC).slice(1, 33) && u8ToB64url(b64urlToU8(env.VAPID_PUBLIC).slice(1, 33)),
-      y: u8ToB64url(b64urlToU8(env.VAPID_PUBLIC).slice(33, 65))
+      kty: 'EC', crv: 'P-256', d: k.priv,
+      x: u8ToB64url(raw.slice(1, 33)),
+      y: u8ToB64url(raw.slice(33, 65))
     },
     { name: 'ECDSA', namedCurve: 'P-256' },
     false,
     ['sign']
   );
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(unsigned));
-  return `vapid t=${unsigned}.${u8ToB64url(new Uint8Array(sig))}, k=${env.VAPID_PUBLIC}`;
+  return `vapid t=${unsigned}.${u8ToB64url(new Uint8Array(sig))}, k=${k.pub}`;
 }
 
 async function sendPush(sub, env) {
@@ -132,6 +145,11 @@ export default {
       if (url.searchParams.get('key') !== env.ADMIN_KEY) return new Response('no', { status: 403 });
       const r = await broadcast(env);
       return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json' } });
+    }
+
+    if (url.pathname === '/vapid') {
+      const k = await getKeys(env);
+      return new Response(k.pub, { headers: { ...cors, 'content-type': 'text/plain' } });
     }
 
     if (url.pathname === '/count') {
