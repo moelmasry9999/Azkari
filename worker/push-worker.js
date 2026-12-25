@@ -1,17 +1,25 @@
 /*
   أذكاري — مرسل إشعارات Web Push على Cloudflare Worker
   -----------------------------------------------------
-  المتطلبات في إعدادات الـWorker:
-    KV namespace  باسم SUBS  (مربوط كـ SUBS)
-    Secrets:  VAPID_PRIVATE  (المفتاح الخاص base64url)
-              VAPID_PUBLIC   (المفتاح العام base64url)
-              ADMIN_KEY      (أي كلمة سر تختارها لاستخدام /send للتجربة)
-  الـcron: كل ١٥ دقيقة (0,15,30,45 في كل ساعة)
+  الفكرة:
+   • كل مستخدم مسجّل بيوصل له تذكير بأذكار الفترة الحالية (صباح/مساء)
+     لو لسه مابدأش، كل ٣٠ دقيقة، بحد أقصى MAX_REMINDERS تذكيرات في الفترة.
+   • أول ما المستخدم يدوس أي عداد في صفحة الفترة، الموقع بيبعت /progress
+     فالتذكيرات بتقف عنه للفترة دي.
+   • الفترات من مواقيت الصلاة: الصباح من الفجر للعصر، والمساء من العصر لفجر بكرة.
+
+  إعدادات الـWorker:
+    KV namespace باسم SUBS (مربوط كـ SUBS)
+    Secret: ADMIN_KEY (لـ /send اليدوي)
+  الـcron: كل ١٥ دقيقة (0,15,30,45)
 */
 
 const CITY = 'Zagazig';
 const COUNTRY = 'Egypt';
 const METHOD = 5; // الهيئة المصرية العامة للمساحة
+
+const MAX_REMINDERS = 4;          // أقصى عدد تذكيرات في الفترة الواحدة
+const REMINDER_SPACING_MIN = 120; // المسافة بين كل تذكير والتاني (دقايق) — ساعتين
 
 function b64urlToU8(s) {
   const pad = '='.repeat((4 - (s.length % 4)) % 4);
@@ -44,7 +52,7 @@ async function vapidAuth(endpoint, env) {
   const payload = {
     aud,
     exp: Math.floor(Date.now() / 1000) + 12 * 3600,
-    sub: 'mailto:azkari@example.com'
+    sub: 'https://moelmasry9999.github.io/Azkari/'
   };
   const enc = (o) => u8ToB64url(new TextEncoder().encode(JSON.stringify(o)));
   const unsigned = enc(header) + '.' + enc(payload);
@@ -65,20 +73,76 @@ async function vapidAuth(endpoint, env) {
   return `vapid t=${unsigned}.${u8ToB64url(new Uint8Array(sig))}, k=${k.pub}`;
 }
 
-async function sendPush(sub, env) {
+/* ===== تشفير الحمولة (RFC 8291 + aes128gcm) ===== */
+function concatBytes(...arrays) {
+  let len = 0;
+  for (const a of arrays) len += a.length;
+  const out = new Uint8Array(len);
+  let off = 0;
+  for (const a of arrays) { out.set(a, off); off += a.length; }
+  return out;
+}
+
+async function hkdf(salt, ikm, info, len) {
+  const key = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, key, len * 8);
+  return new Uint8Array(bits);
+}
+
+async function encryptPayload(sub, payloadObj) {
+  const plaintext = new TextEncoder().encode(JSON.stringify(payloadObj));
+  const uaPublic = b64urlToU8(sub.keys.p256dh);
+  const authSecret = b64urlToU8(sub.keys.auth);
+
+  const asKeys = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const asPublic = new Uint8Array(await crypto.subtle.exportKey('raw', asKeys.publicKey));
+  const uaKey = await crypto.subtle.importKey('raw', uaPublic, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, asKeys.privateKey, 256));
+
+  const info = concatBytes(new TextEncoder().encode('WebPush: info'), new Uint8Array([0]), uaPublic, asPublic);
+  const ikm = await hkdf(authSecret, ecdh, info, 32);
+
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, new TextEncoder().encode('Content-Encoding: aes128gcm\u0000'), 16);
+  const nonce = await hkdf(salt, ikm, new TextEncoder().encode('Content-Encoding: nonce\u0000'), 12);
+
+  const cekKey = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const padded = concatBytes(plaintext, new Uint8Array([2]));
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, cekKey, padded));
+
+  const rs = new Uint8Array(4);
+  new DataView(rs.buffer).setUint32(0, 4096);
+  const header = concatBytes(salt, rs, new Uint8Array([asPublic.length]), asPublic);
+  return concatBytes(header, ciphertext);
+}
+
+async function sendPush(sub, env, payload) {
   const auth = await vapidAuth(sub.endpoint, env);
-  const res = await fetch(sub.endpoint, {
-    method: 'POST',
-    headers: { Authorization: auth, TTL: '3600', Urgency: 'normal' }
-  });
+  const headers = { Authorization: auth, TTL: '3600', Urgency: 'high' };
+  let body;
+  if (payload && sub.keys && sub.keys.p256dh && sub.keys.auth) {
+    try {
+      body = await encryptPayload(sub, payload);
+      headers['Content-Encoding'] = 'aes128gcm';
+      headers['Content-Type'] = 'application/octet-stream';
+    } catch (e) { body = undefined; }
+  }
+  const res = await fetch(sub.endpoint, { method: 'POST', headers, body });
   return res.status;
+}
+
+function reminderPayload(period) {
+  const body = period === 'morning'
+    ? 'وقت أذكار الصباح — افتح أذكاري واقراها'
+    : 'وقت أذكار المساء — افتح أذكاري واقراها';
+  return { title: 'أذكاري', body, icon: './icon-192.png', url: 'https://moelmasry9999.github.io/Azkari/', tag: 'azkari-reminder' };
 }
 
 async function listSubs(env) {
   const out = [];
   let cursor;
   do {
-    const page = await env.SUBS.list({ cursor });
+    const page = await env.SUBS.list({ prefix: 'sub:', cursor });
     for (const k of page.keys) {
       const v = await env.SUBS.get(k.name);
       if (v) { try { out.push({ key: k.name, sub: JSON.parse(v) }); } catch (e) {} }
@@ -88,12 +152,12 @@ async function listSubs(env) {
   return out;
 }
 
-async function broadcast(env) {
+async function broadcast(env, period) {
   const subs = await listSubs(env);
   let ok = 0, dead = 0;
   for (const { key, sub } of subs) {
     try {
-      const st = await sendPush(sub, env);
+      const st = await sendPush(sub, env, reminderPayload(period || 'evening'));
       if (st === 404 || st === 410) { await env.SUBS.delete(key); dead++; }
       else if (st >= 200 && st < 300) ok++;
     } catch (e) { /* نتجاهل ونكمل */ }
@@ -101,25 +165,52 @@ async function broadcast(env) {
   return { total: subs.length, ok, dead };
 }
 
-function cairoNow() {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false
-  }).formatToParts(new Date());
-  const h = +parts.find((p) => p.type === 'hour').value;
-  const m = +parts.find((p) => p.type === 'minute').value;
-  return { h, m, mins: h * 60 + m };
+/* ===== الوقت والتواريخ بتوقيت القاهرة ===== */
+function cairoParts(ts) {
+  const d = ts ? new Date(ts) : new Date();
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false
+  }).formatToParts(d);
+  const get = (t) => parts.find((p) => p.type === t).value;
+  const y = +get('year'), m = +get('month'), day = +get('day'), h = +get('hour'), mi = +get('minute');
+  return { y, m, d: day, h, mi, mins: h * 60 + mi, date: `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}` };
 }
 
-async function todayTimings() {
-  const d = new Date();
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const yy = d.getFullYear();
-  const r = await fetch(`https://api.aladhan.com/v1/timingsByCity/${dd}-${mm}-${yy}?city=${CITY}&country=${COUNTRY}&method=${METHOD}`);
+function shiftDate(dateStr, days) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  t.setUTCDate(t.getUTCDate() + days);
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
+}
+
+async function todayTimings(now) {
+  const dd = String(now.d).padStart(2, '0');
+  const mm = String(now.m).padStart(2, '0');
+  const r = await fetch(`https://api.aladhan.com/v1/timingsByCity/${dd}-${mm}-${now.y}?city=${CITY}&country=${COUNTRY}&method=${METHOD}`);
   const j = await r.json();
   return j.data.timings;
 }
 const hm = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+
+/* الفترة الحالية: صباح من الفجر للعصر، ومساء من العصر لفجر اليوم اللي بعده */
+function periodFor(now, timings) {
+  const fajr = hm(timings.Fajr);
+  const asr = hm(timings.Asr);
+  if (now.mins >= asr) return { period: 'evening', date: now.date };
+  if (now.mins >= fajr) return { period: 'morning', date: now.date };
+  return { period: 'evening', date: shiftDate(now.date, -1) };
+}
+
+/* ===== حالة المستخدم ===== */
+async function readState(env, key) {
+  try { const v = await env.SUBS.get(key); return v ? JSON.parse(v) : {}; } catch (e) { return {}; }
+}
+
+function userKeyFor(item) {
+  const uid = item.sub && item.sub.uid;
+  return uid ? ('u:' + String(uid).slice(0, 64)) : ('s:' + item.key.slice(4));
+}
 
 export default {
   async fetch(req, env) {
@@ -127,9 +218,10 @@ export default {
     const cors = {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Headers': 'content-type',
-      'Access-Control-Allow-Methods': 'POST,OPTIONS'
+      'Access-Control-Allow-Methods': 'POST,OPTIONS,GET'
     };
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+    const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, 'content-type': 'application/json' } });
 
     if (url.pathname === '/subscribe' && req.method === 'POST') {
       const body = await req.json();
@@ -137,14 +229,46 @@ export default {
       if (!sub || !sub.endpoint) return new Response('bad', { status: 400, headers: cors });
       const id = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sub.endpoint));
       const key = 'sub:' + u8ToB64url(new Uint8Array(id)).slice(0, 32);
-      await env.SUBS.put(key, JSON.stringify(sub));
-      return new Response(JSON.stringify({ ok: true }), { headers: { ...cors, 'content-type': 'application/json' } });
+      const already = await env.SUBS.get(key);
+      const uid = body.uid ? String(body.uid).slice(0, 64) : '';
+      await env.SUBS.put(key, JSON.stringify({ ...sub, uid }));
+      /* إشعار تجريبي فوري أول مرة بس — التسجيل المتكرر من الموقع ميبعتش إشعار كل مرة */
+      let st = 0;
+      if (!already) { try { st = await sendPush(sub, env, reminderPayload('evening')); } catch (e) { st = -1; } }
+      try {
+        await env.SUBS.put('lastpush', JSON.stringify({ at: new Date().toISOString(), status: st, host: new URL(sub.endpoint).host }));
+      } catch (e) {}
+      return json({ ok: true, push: st });
     }
 
-    if (url.pathname === '/send' && req.method === 'POST') {
+    /* الموقع بيقول إن المستخدم بدأ أذكار الفترة */
+    if (url.pathname === '/progress' && req.method === 'POST') {
+      let body = {};
+      try { body = await req.json(); } catch (e) { return json({ ok: false }, 400); }
+      const now = cairoParts();
+      let timings;
+      try { timings = await todayTimings(now); } catch (e) { timings = null; }
+      const p = timings ? periodFor(now, timings) : { period: (body.period === 'evening' ? 'evening' : 'morning'), date: now.date };
+      const period = (body.period === 'morning' || body.period === 'evening') ? body.period : p.period;
+      let uk = null;
+      if (body.uid) uk = 'u:' + String(body.uid).slice(0, 64);
+      else if (body.endpoint) {
+        const id = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body.endpoint));
+        uk = 's:' + u8ToB64url(new Uint8Array(id)).slice(0, 32);
+      }
+      if (!uk) return json({ ok: false, reason: 'no user' }, 400);
+      const sk = `st:${uk}:${p.date}:${period}`;
+      const st = await readState(env, sk);
+      st.started = 1;
+      st.at = new Date().toISOString();
+      await env.SUBS.put(sk, JSON.stringify(st));
+      return json({ ok: true, period, date: p.date, key: sk });
+    }
+
+    if (url.pathname === '/send' && (req.method === 'POST' || req.method === 'GET')) {
       if (url.searchParams.get('key') !== env.ADMIN_KEY) return new Response('no', { status: 403 });
       const r = await broadcast(env);
-      return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json' } });
+      return json(r);
     }
 
     if (url.pathname === '/vapid') {
@@ -154,23 +278,87 @@ export default {
 
     if (url.pathname === '/count') {
       const subs = await listSubs(env);
-      return new Response(JSON.stringify({ count: subs.length }), { headers: { ...cors, 'content-type': 'application/json' } });
+      return json({ count: subs.length });
     }
 
     return new Response('azkari push worker', { headers: cors });
   },
 
   async scheduled(event, env, ctx) {
-    const now = cairoNow();
-    const t = await todayTimings();
-    const targets = [
-      { name: 'fajr', at: hm(t.Fajr) },
-      { name: 'dhuhr', at: hm(t.Dhuhr) },
-      { name: 'asr', at: hm(t.Asr) },
-      { name: 'maghrib', at: hm(t.Maghrib) },
-      { name: 'isha', at: hm(t.Isha) }
-    ];
-    const hit = targets.find((x) => now.mins >= x.at && now.mins < x.at + 15);
-    if (hit) ctx.waitUntil(broadcast(env));
+    /* طلب إرسال تجريبي من برة (بيتحط في KV ويتنفذ هنا) */
+    const flag = await env.SUBS.get('sendnow');
+    if (flag) {
+      await env.SUBS.delete('sendnow');
+      let res = null;
+      try { res = await broadcast(env); } catch (e) { res = { error: String(e) }; }
+      await env.SUBS.put('lastsend', JSON.stringify({ at: new Date().toISOString(), res }));
+      return;
+    }
+
+    const now = cairoParts();
+    const trace = { at: new Date().toISOString(), mins: now.mins };
+    try {
+      const timings = await todayTimings(now);
+      const p = periodFor(now, timings);
+      /* قد إيه فات من بداية الفترة: التذكير رقم ن بيتبعت بعد n × المسافة */
+      const fajrMins = hm(timings.Fajr);
+      const periodStart = p.period === 'morning' ? fajrMins : hm(timings.Asr);
+      const elapsed = (p.period === 'evening' && now.mins < fajrMins)
+        ? (now.mins + 1440 - periodStart)
+        : (now.mins - periodStart);
+      trace.period = p.period;
+      trace.date = p.date;
+      trace.elapsed = elapsed;
+
+      const subs = await listSubs(env);
+      const groups = new Map();
+      for (const item of subs) {
+        const uk = userKeyFor(item);
+        if (!groups.has(uk)) groups.set(uk, []);
+        groups.get(uk).push(item);
+      }
+
+      let sentUsers = 0, skippedStarted = 0, skippedCap = 0, skippedNotDue = 0, dead = 0, failed = 0, delivered = 0;
+      for (const [uk, items] of groups) {
+        const sk = `st:${uk}:${p.date}:${p.period}`;
+        const st = await readState(env, sk);
+        if (st.started) { skippedStarted++; continue; }
+        if ((st.sent || 0) >= MAX_REMINDERS) { skippedCap++; continue; }
+        if (elapsed < (st.sent || 0) * REMINDER_SPACING_MIN) { skippedNotDue++; continue; }
+        /* مسافة دنيا بين أي تذكيرين، حتى لو الفترة بدأت من زمان (مثلاً أول تشغيل) */
+        if (st.sent && st.lastMs && (Date.now() - st.lastMs) < REMINDER_SPACING_MIN * 60000) { skippedNotDue++; continue; }
+        let okAny = false;
+        for (const item of items) {
+          try {
+            const status = await sendPush(item.sub, env, reminderPayload(p.period));
+            if (status === 404 || status === 410) { await env.SUBS.delete(item.key); dead++; continue; }
+            if (status >= 200 && status < 300) { okAny = true; delivered++; }
+            else failed++;
+          } catch (e) { failed++; }
+        }
+        if (okAny) {
+          st.sent = (st.sent || 0) + 1;
+          st.lastMs = Date.now();
+          st.at = new Date().toISOString();
+          st.period = p.period;
+          await env.SUBS.put(sk, JSON.stringify(st));
+          sentUsers++;
+        }
+      }
+      trace.sent = sentUsers;
+      trace.devices = delivered;
+      trace.skippedStarted = skippedStarted;
+      trace.skippedCap = skippedCap;
+      trace.skippedNotDue = skippedNotDue;
+      trace.dead = dead;
+      trace.failed = failed;
+      await env.SUBS.put('lastcron', JSON.stringify(trace));
+      if (sentUsers > 0) {
+        await env.SUBS.put('lastprayer', JSON.stringify({ at: new Date().toISOString(), prayer: p.period, res: { total: groups.size, ok: delivered, dead } }));
+      }
+    } catch (e) {
+      trace.error = String(e);
+      await env.SUBS.put('lastcron', JSON.stringify(trace));
+    }
   }
 };
