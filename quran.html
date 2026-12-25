@@ -24,9 +24,9 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 .mq-bar .mq-title b{display:block;font-size:16px;font-weight:700}
 .mq-bar .mq-title small{display:block;font-size:11px;color:#d8e9de;margin-top:2px}
 /* الأدوات */
-.mq-tools{position:sticky;top:54px;z-index:45;display:flex;flex-wrap:nowrap;gap:6px;padding:6px 8px;background:#f7faf5;border-bottom:1px solid #dde7db;overflow:visible}
+.mq-tools{position:sticky;top:54px;z-index:45;display:flex;flex-wrap:nowrap;gap:6px;padding:6px 8px;background:#f7faf5;border-bottom:1px solid #dde7db;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100vw}
 .mq-tools .more{font-size:18px;font-weight:700;padding:6px 12px;line-height:1}
-.more-menu{position:absolute;top:calc(100% + 4px);left:8px;z-index:70;display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid #cfe0d2;border-radius:14px;padding:6px;box-shadow:0 8px 24px #0003;min-width:170px}
+.more-menu{position:fixed;top:0;left:8px;z-index:70;display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid #cfe0d2;border-radius:14px;padding:6px;box-shadow:0 8px 24px #0003;min-width:170px}
 .more-menu[hidden]{display:none}
 .more-menu button{width:100%;text-align:right;justify-content:flex-start}
 .mq-tools::-webkit-scrollbar{display:none}
@@ -50,7 +50,7 @@ body{background:#eef3ec;color:#1f3a2b;font-family:Cairo,sans-serif;-webkit-tap-h
 body.hmode .pg{aspect-ratio:auto;max-width:none;display:block}
 .pg-band span:first-child{cursor:pointer;text-decoration:underline dotted #f7e9b6}
 .pg-band{display:flex;justify-content:space-between;align-items:center;gap:8px;background:linear-gradient(135deg,#123b2b,#2d6f4c);color:#f7e9b6;font-size:11px;font-weight:700;padding:5px 11px;border-radius:5px 5px 0 0}
-.pg-body{padding:13px 12px 10px}
+.pg-body{padding:2px 2px 2px}
 .surah-head{margin:0;padding:5px 9px;text-align:center;background:linear-gradient(90deg,#f3eccd,#fbf6e3,#f3eccd);border:1px solid var(--gold);border-radius:4px;font-family:"Amiri Quran",serif;font-size:19px;color:#123b2b;box-shadow:inset 0 0 0 2px #fffdf5,inset 0 0 0 3px #d9c37a}
 .basmala{text-align:center;font-family:"Amiri Quran",serif;font-size:calc(var(--mushaf-size)*.82);color:#123b2b;margin:2px 0 8px}
 .pg-text{font-family:"Amiri Quran",serif;font-size:var(--mushaf-size);color:#17301f;display:flex;flex-direction:column;gap:0}
@@ -209,9 +209,15 @@ body.dark .atext{background:#16281c;color:#f2d88c}
 body.dark .tafsir{background:#1a2d1f;border-color:#3d5a2a;color:#d6e5d9}
 body.dark .ayah-actions button{background:#1c3324;color:#cfe0d5}
 body.dark .ayah-actions button.pri{background:#287451;color:#fff}
-@media(max-width:420px){:root{--mushaf-size:19px}.pg-body{padding:12px 11px 9px}}
+@media(max-width:420px){:root{--mushaf-size:19px}}
 
 body.dark #pageInput{background:#16281c;color:#e6f0e8;border-color:#24402c}
+@media(max-width:400px){.mq-tools{gap:3px;padding:6px 4px}.mq-tools>button{padding:6px 7px;font-size:11.5px}.mq-tools .more{padding:6px 7px}}
+
+
+/* الصفحتان الاستثناء (الفاتحة وأول البقرة): تسيب الهوامش زي ما هي */
+.pg[data-p="1"] .pg-body,.pg[data-p="2"] .pg-body{padding:13px 12px 10px}
+@media(max-width:420px){.pg[data-p="1"] .pg-body,.pg[data-p="2"] .pg-body{padding:12px 11px 9px}}
 </style>
 </head>
 <body>
@@ -911,7 +917,7 @@ $('markBody').addEventListener('click',e=>{
 $('mqFlip').addEventListener('click',()=>{ applyFlip(HMODE?'v':'h'); });
 $('prevPage').addEventListener('click',()=>goPage(Q.page-1));
 $('nextPage').addEventListener('click',()=>goPage(Q.page+1));
-$('mqMore').addEventListener('click',e=>{ e.stopPropagation(); const m=$('moreMenu'); m.hidden=!m.hidden; });
+$('mqMore').addEventListener('click',e=>{ e.stopPropagation(); const m=$('moreMenu'); if(m.hidden){ const r=$('mqMore').getBoundingClientRect(); const w=m.offsetWidth||190; m.style.top=(r.bottom+4)+'px'; m.style.left=Math.max(6,Math.min(r.left,window.innerWidth-w-6))+'px'; } m.hidden=!m.hidden; });
 document.addEventListener('click',e=>{ const m=$('moreMenu'); if(!m||m.hidden) return; if(!m.contains(e.target)&&e.target!==$('mqMore')) m.hidden=true; });
 $('moreMenu').addEventListener('click',()=>{ $('moreMenu').hidden=true; });
 $('pageInput').addEventListener('change',e=>{ const v=parseInt(e.target.value,10); if(v>=1&&v<=604) goPage(v); });
