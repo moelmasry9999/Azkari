@@ -21,6 +21,59 @@ const METHOD = 5; // الهيئة المصرية العامة للمساحة
 const MAX_REMINDERS = 4;          // أقصى عدد تذكيرات في الفترة الواحدة
 const REMINDER_SPACING_MIN = 120; // المسافة بين كل تذكير والتاني (دقايق) — ساعتين
 
+/* ===== تذكير الصلاة على النبي يوم الجمعة ===== */
+const SALAWAT_ENABLED = true;
+const SALAWAT_EVERY_MIN = 30;                     // كل نص ساعة
+const SALAWAT_WINDOW_START = 'thursday_maghrib';  // أو 'friday_fajr'
+const SALAWAT_WINDOW_END = 'friday_maghrib';      // نهاية النافذة
+const SALAWAT_URL = 'https://moelmasry9999.github.io/Azkari/?tasbeeh=salawat';
+const SALAWAT_PHRASE = 'اللهم صل وسلم وبارك على نبينا محمد';
+/* لفظ البيهقي — الحديث اللي بيفتتح به تذكير يوم الجمعة */
+const FRIDAY_HADITH = 'أكثروا الصلاة عليّ يوم الجمعة وليلة الجمعة، فمن صلّى عليّ صلاةً صلّى الله عليه عشرًا.';
+const SALAWAT_VIRTUES = [
+ "مَن صلّى عليّ واحدةً صلّى الله عليه عشرًا.",
+ "مَن صلّى عليّ صلاةً واحدةً صلّى الله عليه عشرَ صلوات، وحُطّت عنه عشرُ خطيئات، ورُفعت له عشرُ درجات.",
+ "مَن صلّى عليّ صلاةً صلّى الله عليه بها عشرًا، ثم سَلوا الله لي الوسيلة؛ فمَن سأل لي الوسيلة حلّت له الشفاعة.",
+ "لا يُصلّي عليّ أحدٌ إلا صلّى الله عليه عشرًا، ولا يسلّم عليّ أحدٌ إلا سلّم الله عليه عشرًا.",
+ "إن لله ملائكةً سيّاحين في الأرض يبلّغوني من أمتي السلام.",
+ "ما من أحدٍ يسلّم عليّ إلا ردّ الله عليّ روحي حتى أردّ عليه السلام.",
+ "صلّوا عليّ، فإن صلاتكم تبلغني حيث كنتم.",
+ "إن من أفضل أيامكم يوم الجمعة، فأكثروا عليّ من الصلاة فيه، فإن صلاتكم معروضة عليّ.",
+ "أكثروا الصلاة عليّ يوم الجمعة وليلة الجمعة، فمَن صلّى عليّ صلاةً صلّى الله عليه عشرًا.",
+ "البخيلُ مَن ذُكرتُ عنده فلم يُصلّ عليّ.",
+ "رغم أنفُ رجلٍ ذُكرتُ عنده فلم يُصلّ عليّ.",
+ "بُعدًا لمن ذُكرتَ عنده فلم يُصلّ عليك — قالها جبريل، وأمّن عليها النبي ﷺ.",
+ "ما جلس قومٌ مجلسًا لم يذكروا الله فيه ولم يُصلّوا على نبيهم إلا كان عليهم تِرة.",
+ "أولى الناس بي يوم القيامة أكثرهم عليّ صلاة.",
+ "ما من مسلمٍ يُصلّي عليّ إلا صلّت عليه الملائكة ما صلّى عليّ.",
+ "إذا صلّى عليّ رجلٌ من أمتي قال لي الملك: يا محمد، إن فلانًا صلّى عليك الساعة.",
+ "إذا دعا أحدكم فليبدأ بتحميد الله والثناء عليه، ثم ليُصلّ على النبي ﷺ، ثم ليدعُ بعدُ بما شاء.",
+ "إذا جعلتَ صلاتك كلها لي، قال: إذًا تُكفى همّك ويُغفر لك ذنبك.",
+ "إن الله وملائكته يصلون على النبي، يا أيها الذين آمنوا صلّوا عليه وسلّموا تسليمًا.",
+ "الصلاة على النبي موافقةٌ لله سبحانه في الصلاة عليه؛ فصلاتنا دعاءٌ وسؤال، وصلاة الله ثناءٌ وتشريف. — ابن القيم",
+ "الصلاة على النبي موافقةٌ لملائكته الكرام الذين يصلّون على النبي ﷺ. — ابن القيم",
+ "الصلاة على النبي سببٌ لشفاعته ﷺ يوم القيامة. — ابن القيم",
+ "الصلاة على النبي سببٌ لغفران الذنوب. — ابن القيم",
+ "الصلاة على النبي سببٌ لكفاية الله العبد ما أهمّه. — ابن القيم",
+ "الصلاة على النبي سببٌ لصلاة الله وملائكته على العبد. — ابن القيم",
+ "من فوائد الصلاة على النبي: أنها تنفي عن العبد اسم البخل إذا صلّى عليه عند ذكره ﷺ. — ابن القيم",
+ "الصلاة على النبي سببٌ لردّ النبي ﷺ الصلاة والسلام على المصلّي. — ابن القيم",
+ "الصلاة على النبي سببٌ لرجاء إجابة الدعاء إذا قدّمها أمامه. — ابن القيم",
+ "الصلاة على النبي سببٌ لطِيب المجلس، وألّا يكون حسرةً على أهله يوم القيامة. — ابن القيم",
+ "من فوائدها: أنها تُخرج العبد من الجفاء. — ابن القيم",
+ "الصلاة على النبي سببٌ لأن يُثني الله على العبد بين أهل السماء والأرض. — ابن القيم",
+ "من فوائدها: البركة في العبد وعمله وعمره. — ابن القيم",
+ "الصلاة على النبي سببٌ لنيل رحمة الله. — ابن القيم",
+ "الصلاة على النبي سببٌ لدوام محبة النبي ﷺ وزيادتها. — ابن القيم",
+ "الصلاة على النبي سببٌ لمحبة النبي ﷺ للعبد. — ابن القيم",
+ "الصلاة على النبي سببٌ لهداية العبد وحياة قلبه. — ابن القيم",
+ "الصلاة على النبي سببٌ لعرض اسم العبد وذكره عند النبي ﷺ. — ابن القيم",
+ "من فوائدها: أنها أداءٌ لأقل القليل من حقه، وشكرٌ لله على نعمة إرساله. — ابن القيم",
+ "الصلاة على النبي متضمّنةٌ لذكر الله وشكره، وللإقرار بأصول الإيمان. — ابن القيم",
+ "من فوائدها: أنها إيثارٌ لما يحبه الله ورسوله على حوائج النفس. — ابن القيم"
+];
+
+
 function b64urlToU8(s) {
   const pad = '='.repeat((4 - (s.length % 4)) % 4);
   const b = (s + pad).replace(/-/g, '+').replace(/_/g, '/');
@@ -118,7 +171,8 @@ async function encryptPayload(sub, payloadObj) {
 
 async function sendPush(sub, env, payload) {
   const auth = await vapidAuth(sub.endpoint, env);
-  const headers = { Authorization: auth, TTL: '3600', Urgency: 'high' };
+  /* TTL ١٢ ساعة: لو التليفون نايم أو النت مقطوع، الرسالة تستنى وتوصل متأخرة بدل ما تضيع */
+  const headers = { Authorization: auth, TTL: '43200', Urgency: 'high' };
   let body;
   if (payload && sub.keys && sub.keys.p256dh && sub.keys.auth) {
     try {
@@ -174,7 +228,9 @@ function cairoParts(ts) {
   }).formatToParts(d);
   const get = (t) => parts.find((p) => p.type === t).value;
   const y = +get('year'), m = +get('month'), day = +get('day'), h = +get('hour'), mi = +get('minute');
-  return { y, m, d: day, h, mi, mins: h * 60 + mi, date: `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}` };
+  const wdName = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', weekday: 'short' }).format(d);
+  const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(wdName);
+  return { y, m, d: day, h, mi, wd, mins: h * 60 + mi, date: `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}` };
 }
 
 function shiftDate(dateStr, days) {
@@ -200,6 +256,50 @@ function periodFor(now, timings) {
   if (now.mins >= asr) return { period: 'evening', date: now.date };
   if (now.mins >= fajr) return { period: 'morning', date: now.date };
   return { period: 'evening', date: shiftDate(now.date, -1) };
+}
+
+/* ===== نافذة الجمعة ===== */
+function salawatWindow(now, timings) {
+  const fajr = hm(timings.Fajr);
+  const maghrib = hm(timings.Maghrib);
+  if (now.wd === 5) { /* الجمعة */
+    const startOk = (SALAWAT_WINDOW_START === 'friday_fajr') ? now.mins >= fajr : true;
+    const endOk = (SALAWAT_WINDOW_END === 'friday_maghrib') ? now.mins < maghrib : true;
+    return { open: startOk && endOk, key: now.date };
+  }
+  if (now.wd === 4) { /* الخميس بعد المغرب = ليلة الجمعة */
+    if (SALAWAT_WINDOW_START !== 'thursday_maghrib') return { open: false };
+    return { open: now.mins >= maghrib, key: shiftDate(now.date, 1) };
+  }
+  return { open: false };
+}
+
+function salawatPayload(sent) {
+  if (sent === 0) return { title: 'الصلاة على النبي ﷺ', body: FRIDAY_HADITH, icon: './icon-192.png', url: SALAWAT_URL, tag: 'azkari-salawat' };
+  const v = SALAWAT_VIRTUES[(sent - 1) % SALAWAT_VIRTUES.length];
+  return { title: 'الصلاة على النبي ﷺ', body: v, icon: './icon-192.png', url: SALAWAT_URL, tag: 'azkari-salawat' };
+}
+
+async function sendSalawatTick(env, key) {
+  const st = await readState(env, 'salawat:' + key);
+  const sent = st.sent || 0;
+  if (sent > SALAWAT_VIRTUES.length) return { done: true, sent };
+  const payload = salawatPayload(sent);
+  const subs = (await listSubs(env)).filter((item) => item.sub.salawat !== false);
+  let ok = 0, dead = 0, failed = 0;
+  for (const item of subs) {
+    try {
+      const status = await sendPush(item.sub, env, payload);
+      if (status === 404 || status === 410) { await env.SUBS.delete(item.key); dead++; continue; }
+      if (status >= 200 && status < 300) ok++; else failed++;
+    } catch (e) { failed++; }
+  }
+  if (ok > 0) {
+    st.sent = sent + 1;
+    st.at = new Date().toISOString();
+    await env.SUBS.put('salawat:' + key, JSON.stringify(st));
+  }
+  return { done: false, sent, ok, dead, failed, index: sent === 0 ? 'hadith' : sent };
 }
 
 /* ===== حالة المستخدم ===== */
@@ -231,7 +331,9 @@ export default {
       const key = 'sub:' + u8ToB64url(new Uint8Array(id)).slice(0, 32);
       const already = await env.SUBS.get(key);
       const uid = body.uid ? String(body.uid).slice(0, 64) : '';
-      await env.SUBS.put(key, JSON.stringify({ ...sub, uid }));
+      let salawat = true;
+      if (already) { try { const prev = JSON.parse(already); if (prev && prev.salawat === false) salawat = false; } catch (e) {} }
+      await env.SUBS.put(key, JSON.stringify({ ...sub, uid, salawat }));
       /* إشعار تجريبي فوري أول مرة بس — التسجيل المتكرر من الموقع ميبعتش إشعار كل مرة */
       let st = 0;
       if (!already) { try { st = await sendPush(sub, env, reminderPayload('evening')); } catch (e) { st = -1; } }
@@ -263,6 +365,22 @@ export default {
       st.at = new Date().toISOString();
       await env.SUBS.put(sk, JSON.stringify(st));
       return json({ ok: true, period, date: p.date, key: sk });
+    }
+
+    /* تشغيل/إيقاف تذكير الصلاة على النبي لجهاز معيّن */
+    if (url.pathname === '/salawat' && req.method === 'POST') {
+      let body = {};
+      try { body = await req.json(); } catch (e) { return json({ ok: false }, 400); }
+      if (!body.endpoint) return json({ ok: false, reason: 'no endpoint' }, 400);
+      const id = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body.endpoint));
+      const key = 'sub:' + u8ToB64url(new Uint8Array(id)).slice(0, 32);
+      const raw = await env.SUBS.get(key);
+      if (!raw) return json({ ok: false, reason: 'not subscribed' }, 404);
+      let rec = {};
+      try { rec = JSON.parse(raw); } catch (e) { return json({ ok: false }, 500); }
+      rec.salawat = !!body.on;
+      await env.SUBS.put(key, JSON.stringify(rec));
+      return json({ ok: true, salawat: rec.salawat });
     }
 
     if (url.pathname === '/send' && (req.method === 'POST' || req.method === 'GET')) {
@@ -299,6 +417,28 @@ export default {
     const trace = { at: new Date().toISOString(), mins: now.mins };
     try {
       const timings = await todayTimings(now);
+
+      /* أولوية لنافذة الجمعة: كل نص ساعة فضل من الأربعين لكل الأجهزة */
+      if (SALAWAT_ENABLED) {
+        const win = salawatWindow(now, timings);
+        if (win.open) {
+          trace.mode = 'salawat';
+          trace.key = win.key;
+          if (now.mi % SALAWAT_EVERY_MIN !== 0) {
+            trace.note = 'off-slot';
+            await env.SUBS.put('lastcron', JSON.stringify(trace));
+            return;
+          }
+          const r = await sendSalawatTick(env, win.key);
+          trace.salawat = r;
+          await env.SUBS.put('lastcron', JSON.stringify(trace));
+          if (!r.done && r.ok > 0) {
+            await env.SUBS.put('lastprayer', JSON.stringify({ at: new Date().toISOString(), prayer: 'salawat', res: { total: r.ok + r.dead + r.failed, ok: r.ok, dead: r.dead } }));
+          }
+          return;
+        }
+      }
+
       const p = periodFor(now, timings);
       /* قد إيه فات من بداية الفترة: التذكير رقم ن بيتبعت بعد n × المسافة */
       const fajrMins = hm(timings.Fajr);
