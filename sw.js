@@ -1,4 +1,6 @@
-const CACHE_NAME = 'azkari-pwa-v98';
+const CACHE_NAME = 'azkari-pwa-v99';
+const AZKARI_ABS_URL = 'https://moelmasry9999.github.io/Azkari/';
+
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -153,22 +155,34 @@ self.addEventListener('push', event => {
     lang: 'ar',
     tag: d.tag || 'azkari-reminder',
     renotify: true,
-    data: { url: d.url || './' }
+    data: { url: d.url || AZKARI_ABS_URL }
   };
   event.waitUntil(self.registration.showNotification(title, opts));
 });
 
 self.addEventListener('notificationclick', event => {
-  event.notification.close();
-  const target = (event.notification.data && event.notification.data.url) || './';
+  try { event.notification.close(); } catch (e) {}
+  let target = AZKARI_ABS_URL;
+  try {
+    const d = event.notification.data || {};
+    if (d.url) target = new URL(d.url, self.registration.scope).href;
+  } catch (e) { target = AZKARI_ABS_URL; }
+
   event.waitUntil((async () => {
-    const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const c of list) {
-      if (c.url.indexOf(self.registration.scope) === 0 && 'focus' in c) {
-        try { await c.navigate(target); } catch (e) {}
-        return c.focus();
+    /* ١) لو فيه تاب مفتوح للموقع: روح عليه */
+    try {
+      const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const c of list) {
+        if (c.url.indexOf(self.registration.scope) === 0 && 'focus' in c) {
+          try { await c.navigate(target); } catch (e) {}
+          try { return await c.focus(); } catch (e) {}
+          return;
+        }
       }
-    }
-    if (clients.openWindow) return clients.openWindow(target);
+    } catch (e) {}
+
+    /* ٢) مفيش تاب: افتح واحد — بالرابط الكامل، وبعدين بالرابط المختصر */
+    try { if (clients.openWindow) return await clients.openWindow(target); } catch (e) {}
+    try { if (clients.openWindow) return await clients.openWindow(AZKARI_ABS_URL); } catch (e) {}
   })());
 });
