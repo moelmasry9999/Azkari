@@ -25,7 +25,7 @@ const REMINDER_SPACING_MIN = 120; // المسافة بين كل تذكير وا�
 const SALAWAT_ENABLED = true;
 const SALAWAT_EVERY_MIN = 30;                     // كل نص ساعة
 const SALAWAT_WINDOW_START = 'thursday_maghrib';  // أو 'friday_fajr'
-const SALAWAT_WINDOW_END = 'friday_maghrib';      // نهاية النافذة
+const SALAWAT_WINDOW_END = 'friday_midnight';    // 'friday_maghrib' أو 'friday_midnight' (لحد آخر ليلة الجمعة)
 const SALAWAT_URL = 'https://moelmasry9999.github.io/Azkari/?tasbeeh=salawat';
 const SALAWAT_PHRASE = 'اللهم صل وسلم وبارك على نبينا محمد';
 /* لفظ البيهقي — الحديث اللي بيفتتح به تذكير يوم الجمعة */
@@ -264,7 +264,7 @@ function salawatWindow(now, timings) {
   const maghrib = hm(timings.Maghrib);
   if (now.wd === 5) { /* الجمعة */
     const startOk = (SALAWAT_WINDOW_START === 'friday_fajr') ? now.mins >= fajr : true;
-    const endOk = (SALAWAT_WINDOW_END === 'friday_maghrib') ? now.mins < maghrib : true;
+    const endOk = (SALAWAT_WINDOW_END === 'friday_maghrib') ? now.mins < maghrib : true; /* friday_midnight = طول يوم الجمعة */
     return { open: startOk && endOk, key: now.date };
   }
   if (now.wd === 4) { /* الخميس بعد المغرب = ليلة الجمعة */
