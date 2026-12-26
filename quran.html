@@ -302,7 +302,8 @@ body.dark #pageInput{background:#16281c;color:#e6f0e8;border-color:#24402c}
  <div class="word-row"><span>إلى آية</span><input id="wAyah2" type="number" min="1" value="7" inputmode="numeric"></div>
  <div class="word-row"><span>كل آية تتكرر</span><select id="wPer"><option>1</option><option>2</option><option>3</option><option>5</option><option>7</option><option>10</option></select></div>
  <div class="word-row"><span>اللوح كله يتكرر</span><select id="wTimes"><option>1</option><option>2</option><option>3</option><option>5</option><option>7</option><option>10</option></select></div>
- <p id="wInfo" style="font-size:12px;color:#6b8073;margin:4px 2px 10px;font-weight:700"></p>
+ <p id="wInfo" style="font-size:12px;color:#6b8073;margin:4px 2px 4px;font-weight:700"></p>
+ <p id="wRepeat" style="font-size:13px;color:#26402f;margin:0 2px 10px;font-weight:800"></p>
  <div class="ayah-actions">
   <button type="button" class="pri" id="wPlay">▶ تشغيل اللوح</button>
   <button type="button" id="wSave">💾 حفظ اللوح</button>
@@ -1091,24 +1092,41 @@ function playSurahFull(s2){
 async function playOne(g){ const loc=locate(g); await playRange(g, Q.starts[loc.s]+Q.data.s[loc.s].count-1, repeatTimes, 1); autoNext=true; }
 async function playFrom(g){ await playRange(g, Q.starts[locate(g).s]+Q.data.s[locate(g).s].count-1, repeatTimes,1); }
 
+let repeatBusy=false;
 audioEl.addEventListener('timeupdate',()=>{
  if(!timings||!rangeStart||!playingG) return;
  const t=audioEl.currentTime*1000;
- const loc=locate(playingG);
- const curEnd=timings[loc.a-1]?timings[loc.a-1][1]:0;
+ const durMs=(isFinite(audioEl.duration)&&audioEl.duration>0)?audioEl.duration*1000:0;
+ /* آخر آية في السورة وقتها في التوقيتات بيعدي طول الملف، فبنقصّه عشان تكرارها يشتغل */
+ const clampEnd=e=>(durMs&&e>durMs-200)?durMs-200:e;
+ let loc=locate(playingG);
+ let curStart=timings[loc.a-1]?timings[loc.a-1][0]:0;
+ let curEnd=clampEnd(timings[loc.a-1]?timings[loc.a-1][1]:0);
+ /* إعادة مزامنة: الصوت مش في المكان اللي إحنا فاكره (تبويب متجمّد، قفزة، سيك بطيء).
+    التجاوز العادي لنهاية الآية (أقل من آية) مش إعادة مزامنة — دي شغل فرع التكرار. */
+ let ridx=-1;
+ for(let i=0;i<timings.length;i++){ if(t>=timings[i][0] && t<timings[i][1]){ ridx=i; break; } }
+ if(curEnd && ridx>=0 && ridx!==loc.a-1 && (Math.abs(ridx-(loc.a-1))>1 || t<curStart-300)){
+  const rg=Q.starts[curSurah-1]+ridx;
+  if(rg!==playingG){ playingG=rg; repeatBusy=false; markPlaying(rg); updateMediaSession(rg); showPlayer(); }
+  loc=locate(playingG); curStart=timings[loc.a-1][0]; curEnd=clampEnd(timings[loc.a-1][1]);
+ }
  /* الأول نشوف هل خلصنا الآية اللي إحنا فيها (قبل ما نحدّث المؤشر) */
  if(curEnd && t>=curEnd-40){
+  if(repeatBusy) return; /* قرار واحد لكل نهاية آية */
+  repeatBusy=true;
   if(perLeft>1){ perLeft--; seekAyahNum(loc.a); return; }
   perLeft=perA;
   if(playingG>=rangeEnd){
-   if(rangeLeft>1){ rangeLeft--; seekGlobal(rangeStart); return; }
+   if(rangeLeft>1){ rangeLeft--; repeatBusy=false; seekGlobal(rangeStart); return; }
    if(autoNext) return; /* نسيبه يخلص السورة ونكمّل اللي بعدها */
    audioEl.pause(); toast('خلص اللوح'); return;
   }
   const next=playingG+1;
-  playingG=next; markPlaying(next); updateMediaSession(next); showPlayer();
+  playingG=next; repeatBusy=false; markPlaying(next); updateMediaSession(next); showPlayer();
   return;
  }
+ if(t < curStart+(curEnd-curStart)*0.5) repeatBusy=false;
  /* تلوين الآية الحالية */
  let idx=-1;
  for(let i=0;i<timings.length;i++){ if(t>=timings[i][0] && t<timings[i][1]){ idx=i; break; } }
@@ -1342,8 +1360,15 @@ function syncMax(){
  if(+$('wAyah2').value>n) $('wAyah2').value=n;
 }
 const wordG=(surah,ayah)=>Q.starts[surah-1]+(ayah-1);
+function wRepeatInfo(){
+ const per=Math.max(1,Number($('wPer').value)||1), times=Math.max(1,Number($('wTimes').value)||1);
+ const tot=per*times;
+ const el=$('wRepeat'); if(!el) return;
+ const w=tot===1?'مرة واحدة':(tot===2?'مرتين':(tot<=10?ar(tot)+' مرات':ar(tot)+' مرة'));
+ el.textContent='كل آية هتتكرر '+w+' ('+ar(per)+' × '+ar(times)+')';
+}
 function wordRange(){
- syncMax();
+ syncMax(); wRepeatInfo();
  const s1=+$('wSurah1').value;
  const a1=Math.max(1,+$('wAyah1').value||1), a2=Math.max(1,+$('wAyah2').value||1);
  if(a2<a1){ $('wInfo').textContent='«إلى آية» لازم تكون بعد «من آية».'; return null; }
@@ -1358,6 +1383,7 @@ function applyWord(w){
  syncMax(); wordRange();
 }
 $('openWord').addEventListener('click',()=>{ fillSurahSelects(); applyWord(loadWord()); openSheet('sheetWord'); });
+['wPer','wTimes'].forEach(id=>$(id).addEventListener('change',wRepeatInfo));
 ['wSurah1','wAyah1','wAyah2'].forEach(id=>$(id).addEventListener('change',wordRange));
 $('wPlay').addEventListener('click',()=>{
  const r=wordRange(); if(!r) return;
