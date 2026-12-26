@@ -1130,6 +1130,12 @@ audioEl.addEventListener('timeupdate',()=>{
  /* تلوين الآية الحالية */
  let idx=-1;
  for(let i=0;i<timings.length;i++){ if(t>=timings[i][0] && t<timings[i][1]){ idx=i; break; } }
+ /* ما نرجعش لآية فاتت بسبب فروق أجزاء من الثانية عند حدّ الآية (السيك بيرجع لورا شعرة):
+    لو الصوت في آخر ٣٠٠ مللي من الآية اللي فاتت، نعتبره لسه في الآية الحالية */
+ if(idx>=0){
+  const g=Q.starts[curSurah-1]+idx;
+  if(g<playingG && t>timings[idx][1]-300) idx=-1;
+ }
  if(idx>=0){
   const g=Q.starts[curSurah-1]+idx;
   if(g!==playingG){ playingG=g; markPlaying(g); updateMediaSession(g); showPlayer(); }
