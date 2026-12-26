@@ -125,9 +125,18 @@ body.dark .ay.playing{background:#1f4a24;box-shadow:0 0 0 2px #4caf50 inset}
 }
 .player[hidden]{display:none}
 .player button{border:0;border-radius:9px;background:#ffffff26;color:#fff;font-size:15px;padding:7px 9px;cursor:pointer;line-height:1}
-.player #pLabel{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.player select{border:0;border-radius:9px;padding:6px;font:700 11px Cairo,sans-serif;background:#ffffff26;color:#fff;max-width:96px}
+.player #pLabel{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center}
+.player #pLabelTxt{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player #pSleepLeft{font-size:10px;font-weight:700;opacity:.85;line-height:1.1;white-space:nowrap}
+.player select{border:0;border-radius:9px;padding:6px;font:700 11px Cairo,sans-serif;background:#ffffff26;color:#fff;max-width:78px}
 .player select option{color:#123b2b;background:#fff}
+.player #pSleep.on{background:#f0c14b40;color:#ffe9a8}
+#sleepMenu{position:absolute;bottom:calc(100% + 8px);left:0;min-width:138px;padding:6px;border-radius:12px;background:#123b2bf2;box-shadow:0 6px 20px #0006;display:flex;flex-direction:column;gap:2px;z-index:61}
+#sleepMenu[hidden]{display:none}
+#sleepMenu button{text-align:right;font:700 12px Cairo,sans-serif;background:transparent;padding:8px 10px;border-radius:8px;color:#fff;white-space:nowrap}
+#sleepMenu button[data-on="1"]{background:#ffffff2e}
+#sleepMenu button[data-on="1"]::after{content:' ✓';color:#8fd6a4}
+body.dark #sleepMenu{background:#16281cf2}
 /* ملء الشاشة */
 body.fs .mq-bar,body.fs .mq-tools,body.fs .mq-foot{display:none}
 body.fs .mq-scroll{padding:0;max-width:none}
@@ -338,8 +347,9 @@ body.dark #pageInput{background:#16281c;color:#e6f0e8;border-color:#24402c}
 <div class="player" id="player" hidden>
  <button id="pPlay" type="button">▶</button>
  <button id="pPrev" type="button">⏮</button>
- <span id="pLabel">—</span>
+ <span id="pLabel"><span id="pLabelTxt">—</span><span id="pSleepLeft" hidden></span></span>
  <button id="pNext" type="button">⏭</button>
+ <button id="pSleep" type="button" aria-label="مؤقت النوم" aria-haspopup="true">⏱</button>
  <select id="pReciter" aria-label="القارئ">
   <option value="alafasy">العفاسي</option>
   <option value="maher">ماهر المعيقلي</option>
@@ -350,6 +360,15 @@ body.dark #pageInput{background:#16281c;color:#e6f0e8;border-color:#24402c}
   <option value="qatami">ناصر القطامي</option>
  </select>
  <button id="pClose" type="button">✕</button>
+ <div id="sleepMenu" hidden>
+  <button type="button" data-min="0">بدون مؤقت</button>
+  <button type="button" data-min="15">١٥ دقيقة</button>
+  <button type="button" data-min="30">٣٠ دقيقة</button>
+  <button type="button" data-min="60">ساعة</button>
+  <button type="button" data-min="120">ساعتين</button>
+  <button type="button" data-min="180">٣ ساعات</button>
+  <button type="button" data-min="360">٦ ساعات</button>
+ </div>
 </div>
 <button id="fsExit" type="button" aria-label="خروج من ملء الشاشة">✕</button>
 
@@ -1046,7 +1065,7 @@ function labelOf(g){
  const loc=locate(g);
  return (audioEl.dataset.offline==='1'?'⬇️ ':'')+Q.data.s[loc.s].plain+' · '+ar(loc.a)+(perA>1?' ×'+ar(perA):'');
 }
-function showPlayer(){ $('player').hidden=false; $('pLabel').textContent=labelOf(playingG); $('pPlay').textContent=audioEl.paused?'▶':'⏸'; }
+function showPlayer(){ $('player').hidden=false; $('pLabelTxt').textContent=labelOf(playingG); $('pPlay').textContent=audioEl.paused?'▶':'⏸'; sleepRender(); }
 function clearPlaying(){ document.querySelectorAll('.ay.playing').forEach(el=>el.classList.remove('playing')); }
 function markPlaying(g){
  const page=Q.data.page[g-1];
@@ -1176,7 +1195,51 @@ $('pPlay').addEventListener('click',()=>{
 });
 $('pPrev').addEventListener('click',()=>{ if(playingG) playOne(Math.max(1,playingG-1)); });
 $('pNext').addEventListener('click',()=>{ if(playingG) playOne(Math.min(Q.total,playingG+1)); });
-$('pClose').addEventListener('click',()=>{ audioEl.pause(); audioEl.removeAttribute('src'); curSurah=0; timings=null; rangeStart=null; clearPlaying(); playingG=null; releaseWake(); $('player').hidden=true; });
+/* ===== مؤقت النوم (مش محفوظ — بيموت مع الصفحة) ===== */
+let sleepEnd=0, sleepMin=0, sleepTick=null;
+function sleepRemainMs(){ return sleepEnd?Math.max(0,sleepEnd-Date.now()):0; }
+function sleepRender(){
+ const el=$('pSleepLeft'), btn=$('pSleep');
+ if(!sleepEnd){ if(el){ el.hidden=true; el.textContent=''; } if(btn) btn.classList.remove('on'); return; }
+ const mins=Math.max(1,Math.ceil(sleepRemainMs()/60000));
+ if(el){ el.hidden=false; el.textContent='⏱ '+ar(mins)+' د'; }
+ if(btn) btn.classList.add('on');
+}
+function sleepClear(){ sleepEnd=0; sleepMin=0; if(sleepTick){ clearInterval(sleepTick); sleepTick=null; } sleepRender(); }
+function sleepSet(min){
+ sleepClear();
+ if(!min) return;
+ sleepMin=min; sleepEnd=Date.now()+min*60000;
+ sleepRender();
+ sleepTick=setInterval(()=>{
+  if(!sleepEnd) return;
+  if(Date.now()>=sleepEnd){
+   sleepClear();
+   try{ audioEl.pause(); }catch(e){}
+   if(playingG) showPlayer();
+   toast('خلص وقت المؤقت');
+   return;
+  }
+  sleepRender();
+ },20000);
+}
+function sleepMenuOpen(open){
+ const m=$('sleepMenu'); if(!m) return;
+ if(open){ m.querySelectorAll('button[data-min]').forEach(b=>{ b.dataset.on=(+b.dataset.min===sleepMin)?'1':''; }); }
+ m.hidden=!open;
+}
+$('pSleep').addEventListener('click',e=>{ e.stopPropagation(); sleepMenuOpen($('sleepMenu').hidden); });
+$('sleepMenu').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-min]'); if(!b) return;
+ sleepSet(+b.dataset.min);
+ sleepMenuOpen(false);
+ toast(b.dataset.min==='0'?'اتلغى المؤقت':'المؤقت: '+b.textContent.trim());
+});
+document.addEventListener('click',e=>{
+ const m=$('sleepMenu'); if(!m||m.hidden) return;
+ if(!m.contains(e.target)&&e.target!==$('pSleep')) m.hidden=true;
+});
+$('pClose').addEventListener('click',()=>{ sleepClear(); audioEl.pause(); audioEl.removeAttribute('src'); curSurah=0; timings=null; rangeStart=null; clearPlaying(); playingG=null; releaseWake(); $('player').hidden=true; });
 $('pReciter').innerHTML=Object.keys(REC).map(k=>'<option value="'+k+'">'+REC[k].name+'</option>').join('');
 $('pReciter').value=reciter;
 $('pReciter').addEventListener('change',e=>{
