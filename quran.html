@@ -570,6 +570,12 @@ function fitPage(el){
 /* ===== خط المصحف المدني (خطوط الصفحات) ===== */
 const QCF_BASE='https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p';
 let QCF_ON=true, QCF_CODES=null, QCF_LOADING=null;
+/* حدود صفحات مصحف QCF v2 (604 صفحة): عدد آيات كل صفحة بالنظام السادس عشري، متتالية.
+   رموز glyph مرقّمة بحسب موضعها على صفحتها، فلو رقم صفحة الرموز مختلف عن صفحة العرض
+   لازم نتجاهل الرموز ونرسم النص، وإلا ظهرت كلمات آية تانية. */
+const QCF_PAGE_SIZES='07050b0805080b090408070705050804070707080704080a06070505040606080504050603040803040403050505070104090607070808070909070608090807060b08080504080807060806060503050403070407070806090507050307040808060706070708080503030404040608050504050707060706070508050507080a0908090807090508090407090806060705040506080b0b08070608060a0608060809100a070606060404070809080b080809080705070908060607070605050407070707040707070607050605070608060508090b0809080a09090807070909080809090a07090b090a0a08080706090b0609080908080508050a06080605080609090a0f101413140f080c08080c0a080708060908080a070a0a0b0b0908090b0a080b0b0507070b08080d090e0d0b0e0d0d0d0c130f190e0d0c0b0b0f0c0a0a0e0b090d0f09090b0b050a0807080809090806110a0f110f0f0f0e0a0a070405070a05030509090c0b0c0c0a131415171c19171817150d090d090b080d0c0a080807070807090b07070a0809070807070b0b0a090809090a0b0809060b090a0609070805080704080b0707080908090908070c08060d0f0d0e100d181b191a181b1d100a1013160a050b0a0907090b0708090908070909080b080b09090908080a0507090d070c0c0b0e0d0d101215140d090a0a090608070b080a09090608050507070f141018151711121a1218151618171c19221a170807060506050a04060708050607090807070909050707050c0e141a121b1b1e0e120d0f13131d1c1a14191f1e1a1e281f171d1b171b1f1a1a1a191a111019110e0e0f';
+const QCF_PAGE_START=(function(){const a=new Array(606).fill(0);let g=1;for(let p=1;p<=604;p++){a[p]=g;g+=parseInt(QCF_PAGE_SIZES.substr((p-1)*2,2),16);}return a;})();
+function qcfPageOf(g){let lo=1,hi=604;while(lo<hi){const mid=(lo+hi+1)>>1;if(QCF_PAGE_START[mid]<=g)lo=mid;else hi=mid-1;}return lo;}
 const qcfFonts={};
 function loadQcfCodes(){
  if(QCF_CODES) return Promise.resolve(QCF_CODES);
@@ -611,11 +617,17 @@ async function renderPageEl(el){
   const t=ayahHtml(g); wc[g]=t?splitWords(t):null; return wc[g];
  }
  const lines=lay.l||[];
+ /* سطر البسملة لو السورة بادئة الصفحة وسقط من بيانات التخطيط (كل السور ما عدا الفاتحة والتوبة) */
+ if(lines.length>1 && lines[0].length===1 && lines[0][0][0]==='H'){
+  const sn=lines[0][0][1];
+  const hasB=lines[1].length===1 && lines[1][0][0]==='B';
+  if(!hasB && sn!==1 && sn!==9) lines.splice(1,0,[['B']]);
+ }
  const flat=[]; lines.forEach(l=>l.forEach(t=>{ if(typeof t[0]==='number') flat.push(t); }));
  const lastIdx={}; flat.forEach((t,i)=>{ lastIdx[t[0]]=i; });
  const wcount={}; flat.forEach(t=>{ wcount[t[0]]=(wcount[t[0]]||0)+1; });
  const BAD_CODES={'5:77':1,'55:41':1,'55:68':1,'55:69':1,'69:35':1,'70:40':1};
- const codesFor=g=>{ if(!qcf||!QCF_CODES) return null; const l=locate(g); const key=(l.s+1)+':'+l.a; if(BAD_CODES[key]) return null; const cs=QCF_CODES[key]; return (cs&&cs.length-1===wcount[g])?cs:null; };
+ const codesFor=g=>{ if(!qcf||!QCF_CODES) return null; const l=locate(g); const key=(l.s+1)+':'+l.a; if(BAD_CODES[key]) return null; if(qcfPageOf(g)!==p) return null; const cs=QCF_CODES[key]; return (cs&&cs.length-1===wcount[g])?cs:null; };
  const seen={}; let cur=0; let html='';
  for(const line of lines){
   if(line.length===1 && line[0][0]==='H'){
