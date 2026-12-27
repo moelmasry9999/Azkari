@@ -59,27 +59,31 @@ body.hmode .pg{aspect-ratio:auto;max-width:none;display:block}
 .ln{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;height:calc(var(--mushaf-size) * 2.1);line-height:1.35}
 .ln>span{flex:0 0 auto;white-space:nowrap}
 .ln-head,.ln-bas{justify-content:center}
-.ln .surah-head{margin:0;padding:3px 9px;width:100%;font-family:"Amiri Quran",serif;font-size:calc(var(--mushaf-size)*.72);background:linear-gradient(90deg,#f3eccd,#fbf6e3,#f3eccd);border-radius:3px}
-.ln .surah-head::before{content:'❁  '}
-.ln .surah-head::after{content:'  ❁'}
+ .ln .surah-head{margin:0;padding:0 10px;width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:.5em;font-family:"Amiri Quran",serif;font-size:calc(var(--mushaf-size)*.72);line-height:1;background:linear-gradient(180deg,#fdf9ea,#f1e7c6);border:1.5px solid #c9a227;border-radius:5px;box-shadow:inset 0 0 0 2px #fffdf5,inset 0 0 0 3px #d9c37a;color:#123b2b}
+ .ln .surah-head .nm{display:inline-flex;align-items:center;justify-content:center;padding:0 .55em;height:1.55em;border:1px solid #d9c37a;border-radius:3px;background:#fffdf5}
+ .ln .surah-head .orn{flex:1 1 auto;height:1px;min-width:12px;background:
+   repeating-linear-gradient(90deg,#c9a227 0 2px,transparent 2px 5px) center/100% 1px no-repeat}
+ .ln .surah-head .orn:first-child{background:repeating-linear-gradient(90deg,#c9a227 0 2px,transparent 2px 5px) center/100% 1px no-repeat}
+ .ln .surah-head::before,.ln .surah-head::after{content:'❁';color:#a8871f;font-size:.9em;line-height:1}
 .ln .basmala{margin:0;font-size:calc(var(--mushaf-size)*.9);font-family:"Amiri Quran",serif}
+html.tjhafs .basmala,html.tjhafs .surah-head{font-family:'HafsLocal','Amiri Quran',serif}
 body.dark .ln-head .surah-head{background:linear-gradient(90deg,#1d3a28,#254a33,#1d3a28);color:#f2d88c}
 .ay{cursor:pointer;border-radius:4px;transition:background .12s}
 .ay:active{background:#f0e6c166}
 .num{font-family:"Amiri Quran",serif;color:#a8871f;font-size:.9em;line-height:1;vertical-align:middle;position:relative;top:-.1em;white-space:nowrap;margin:0 .05em;display:inline-block}
 .pg-foot{display:flex;justify-content:space-between;align-items:center;padding:4px 11px 6px;font-size:11px;color:#6b8073;font-weight:700;border-top:1px solid #eee3c0}
 /* ألوان التجويد */
-.t[c=ham_wasl],.t[c=slnt],.t[c=laam_shamsiyah]{color:#8a8a8a}
-.t[c=madda_normal]{color:#537fff}
-.t[c=madda_permissible]{color:#4050ff}
-.t[c=madda_necessary]{color:#000ebd}
-.t[c=madda_obligatory]{color:#2144c1}
-.t[c=qalaqah]{color:#dd0008}
-.t[c=ikhfa],.t[c=ikhfa_shafawi]{color:#9400a8}
-.t[c=idgham_ghunnah],.t[c=idgham_shafawi],.t[c=idgham_mutajanisayn],.t[c=idgham_mutaqaribayn]{color:#3f9b00}
-.t[c=idgham_wo_ghunnah]{color:#169200}
-.t[c=ghunnah]{color:#e06a00}
-.t[c=iqlab]{color:#0aa0e0}
+t[c=ham_wasl],t[c=slnt],t[c=laam_shamsiyah]{color:#8a8a8a}
+t[c=madda_normal]{color:#537fff}
+t[c=madda_permissible]{color:#4050ff}
+t[c=madda_necessary]{color:#000ebd}
+t[c=madda_obligatory]{color:#2144c1}
+t[c=qalaqah]{color:#dd0008}
+t[c=ikhafa],t[c=ikhafa_shafawi]{color:#9400a8}
+t[c=idgham_ghunnah],t[c=idgham_shafawi],t[c=idgham_mutajanisayn],t[c=idgham_mutaqaribayn]{color:#2f7a00}
+t[c=idgham_wo_ghunnah]{color:#1c6b4a}
+t[c=ghunnah]{color:#b04a00}
+t[c=iqlab]{color:#0a6fa5}
 j{color:#00796b;font-weight:400}
 
 .dl-list{max-height:42vh;overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid #e3ece1;border-radius:12px;margin:0 0 12px}
@@ -195,17 +199,17 @@ body.dark .surah-head{background:linear-gradient(90deg,#172c1e,#1d3a28,#172c1e);
 body.dark .basmala{color:#f2d88c}
 body.dark .num{color:#e0c060}
 body.dark .pg-foot{color:#9db3a5;border-color:#2a3a1f}
-body.dark .t[c=ham_wasl],body.dark .t[c=slnt],body.dark .t[c=laam_shamsiyah]{color:#9a9a9a}
-body.dark .t[c=madda_normal]{color:#7d9dff}
-body.dark .t[c=madda_permissible]{color:#6f7dff}
-body.dark .t[c=madda_necessary]{color:#5d78ff}
-body.dark .t[c=madda_obligatory]{color:#5c7bff}
-body.dark .t[c=qalaqah]{color:#ff5a5f}
-body.dark .t[c=ikhfa],body.dark .t[c=ikhfa_shafawi]{color:#d46bff}
-body.dark .t[c=idgham_ghunnah],body.dark .t[c=idgham_shafawi],body.dark .t[c=idgham_mutajanisayn],body.dark .t[c=idgham_mutaqaribayn]{color:#7ad34a}
-body.dark .t[c=idgham_wo_ghunnah]{color:#5fd44a}
-body.dark .t[c=ghunnah]{color:#ffa552}
-body.dark .t[c=iqlab]{color:#5ed0ff}
+body.dark t[c=ham_wasl],body.dark t[c=slnt],body.dark t[c=laam_shamsiyah]{color:#9a9a9a}
+body.dark t[c=madda_normal]{color:#7d9dff}
+body.dark t[c=madda_permissible]{color:#6f7dff}
+body.dark t[c=madda_necessary]{color:#b9c2ff}
+body.dark t[c=madda_obligatory]{color:#6f8bff}
+body.dark t[c=qalaqah]{color:#ff5a5f}
+body.dark t[c=ikhafa],body.dark t[c=ikhafa_shafawi]{color:#d46bff}
+body.dark t[c=idgham_ghunnah],body.dark t[c=idgham_shafawi],body.dark t[c=idgham_mutajanisayn],body.dark t[c=idgham_mutaqaribayn]{color:#7ad34a}
+body.dark t[c=idgham_wo_ghunnah]{color:#5fd44a}
+body.dark t[c=ghunnah]{color:#ffa552}
+body.dark t[c=iqlab]{color:#5ed0ff}
 body.dark j{color:#4fd1c5}
 body.dark .mq-foot{background:#0f1f16f2;border-color:#1d3325}
 body.dark .mq-foot button{background:#16281c;color:#cfe0d5}
@@ -399,7 +403,7 @@ $('mqNight').addEventListener('click',()=>{
 function ensureJuz(j){
  if(Q.loadedJuz[j]) return Promise.resolve(Q.loadedJuz[j]);
  if(Q.loadedJuz['p'+j]) return Q.loadedJuz['p'+j];
- const pr=fetch('./tj/j'+j+'.json').then(r=>r.json()).then(arr=>{ Q.loadedJuz[j]=arr; return arr; }).catch(()=>{ Q.loadedJuz[j]=[]; return []; });
+ const pr=fetch('./tj2/j'+j+'.json').then(r=>r.json()).then(arr=>{ Q.loadedJuz[j]=arr; return arr; }).catch(()=>{ Q.loadedJuz[j]=[]; return []; });
  Q.loadedJuz['p'+j]=pr;
  return pr;
 }
@@ -503,7 +507,7 @@ function fitQcf(el,box){
 function fitPage(el){
  const box=el.querySelector('.pg-text'); if(!box) return;
  const pgNo=+(el.dataset.p||0);
- if(box.dataset.qcf==='1'){ fitQcf(el,box); return; }
+ if(box.dataset.qcf==='1'||TMODE){ fitQcf(el,box); return; }
  const lines=[...box.querySelectorAll('.ln')];
  const base=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mushaf-size'))||24;
  let size=base; box.style.fontSize=size+'px';
@@ -570,6 +574,18 @@ function fitPage(el){
 /* ===== خط المصحف المدني (خطوط الصفحات) ===== */
 const QCF_BASE='https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p';
 let QCF_ON=true, QCF_CODES=null, QCF_LOADING=null;
+/* وضع النص الكامل: يرسم كل آية كنص (مش أكواد خط الصفحة) عشان ألوان التجويد تبان.
+   ?tm=1 يشغّله، و?tf=hafs يستخدم خط عثماني حفص المحلي بدل أميري */
+/* المفتاح الوحيد: خلّيه true يبقى الافتراضي مصحف ملوّن بالنص، أو false يبقى خط الصفحة */
+const TJ_DEFAULT=true;
+const TMODE=(()=>{ try{ const v=new URLSearchParams(location.search).get('tm'); if(v==='1') return true; if(v==='0') return false; }catch(e){} return TJ_DEFAULT; })();
+const TFONT=(()=>{ try{ const v=new URLSearchParams(location.search).get('tf'); if(v==='amiri') return ''; if(v) return v; }catch(e){} return TMODE?'hafs':''; })();
+if(TMODE && TFONT==='hafs') document.documentElement.classList.add('tjhafs');
+if(TMODE && TFONT==='hafs'){
+ const st=document.createElement('style');
+ st.textContent="@font-face{font-family:'HafsLocal';src:url('./fonts/UthmanicHafs1Ver18.woff2') format('woff2');font-display:block}";
+ document.head.appendChild(st);
+}
 /* حدود صفحات مصحف QCF v2 (604 صفحة): عدد آيات كل صفحة بالنظام السادس عشري، متتالية.
    رموز glyph مرقّمة بحسب موضعها على صفحتها، فلو رقم صفحة الرموز مختلف عن صفحة العرض
    لازم نتجاهل الرموز ونرسم النص، وإلا ظهرت كلمات آية تانية. */
@@ -605,16 +621,24 @@ async function renderPageEl(el){
   catch(e2){ el.dataset.done=''; el.innerHTML='<div class="pg-ph">تعذر تحميل الصفحة · اضغط لتجربة تاني</div>'; el.onclick=()=>{ el.onclick=null; renderPageEl(el); }; return; }
  }
  let qcf=null;
- if(QCF_ON){
+ if(QCF_ON && !TMODE){
   try{ await loadQcfCodes(); qcf=await ensureQcfFont(p); }catch(e){ qcf=false; }
   if(!qcf) qcf=null;
  }
  const j1=Q.data.juz[gs-1], j2=Q.data.juz[ge-1];
  await Promise.all([ensureJuz(j1), j2!==j1?ensureJuz(j2):Promise.resolve()]);
  const wc={};
+ /* tj2 = كلمات الآية بنفس تقسيم السطر، كل كلمة فيها وسوم التجويد بتاعتها.
+    لو عدد كلمات طبقة التجويد ما طابقش عدد كلمات السطر، الآية كلها تترسم نص سادة
+    — مفيش آية تطلع نصها ملوّن ونصها لأ */
  function aw(g){
   if(wc[g]!==undefined) return wc[g];
-  const t=ayahHtml(g); wc[g]=t?splitWords(t):null; return wc[g];
+  const t=ayahHtml(g); wc[g]=Array.isArray(t)?t:null; return wc[g];
+ }
+ function tjWord(g,wi){
+  const ws=aw(g);
+  if(!ws || ws.length!==wcount[g]) return null;
+  return ws[wi]||null;
  }
  const lines=lay.l||[];
  /* سطر البسملة لو السورة بادئة الصفحة وسقط من بيانات التخطيط (كل السور ما عدا الفاتحة والتوبة) */
@@ -627,11 +651,11 @@ async function renderPageEl(el){
  const lastIdx={}; flat.forEach((t,i)=>{ lastIdx[t[0]]=i; });
  const wcount={}; flat.forEach(t=>{ wcount[t[0]]=(wcount[t[0]]||0)+1; });
  const BAD_CODES={'5:77':1,'55:41':1,'55:68':1,'55:69':1,'69:35':1,'70:40':1};
- const codesFor=g=>{ if(!qcf||!QCF_CODES) return null; const l=locate(g); const key=(l.s+1)+':'+l.a; if(BAD_CODES[key]) return null; if(qcfPageOf(g)!==p) return null; const cs=QCF_CODES[key]; return (cs&&cs.length-1===wcount[g])?cs:null; };
+ const codesFor=g=>{ if(!qcf||!QCF_CODES||TMODE) return null; const l=locate(g); const key=(l.s+1)+':'+l.a; if(BAD_CODES[key]) return null; if(qcfPageOf(g)!==p) return null; const cs=QCF_CODES[key]; return (cs&&cs.length-1===wcount[g])?cs:null; };
  const seen={}; let cur=0; let html='';
  for(const line of lines){
   if(line.length===1 && line[0][0]==='H'){
-   html+='<div class="ln ln-head"><div class="surah-head">سورة '+Q.data.s[line[0][1]-1].plain+'</div></div>';
+   html+='<div class="ln ln-head"><div class="surah-head"><span class="orn"></span><span class="nm">سورة '+Q.data.s[line[0][1]-1].plain+'</span><span class="orn"></span></div></div>';
    continue;
   }
   if(line.length===1 && line[0][0]==='B'){
@@ -649,7 +673,12 @@ async function renderPageEl(el){
    let body;
    const onPage=(Q.data.page[g-1]===p);
   if(cs && onPage){ body=(cs[wi]?esc(cs[wi]):'<span class="fbf">'+esc(t[1])+'</span>')+(isLast&&cs[cs.length-1]?esc(cs[cs.length-1]):''); }
-   else { body=decorate(esc(t[1]))+(isLast?'<span class="num">۝'+ar(loc.a)+'</span>':''); }
+   else {
+    /* النص العادي: كلمة السطر مع تلوين التجويد بتاعها.
+       مفيش <j> هنا — لفظ الجلالة بقى بيتلوّن بقواعد التجويد زي باقي الكلام */
+    const tw=tjWord(g,wi);
+    body=(tw!==null?tw:decorate(esc(t[1])))+(isLast?'<span class="num">۝'+ar(loc.a)+'</span>':'');
+   }
    inner+='<span class="ay" data-g="'+g+'"'+(wi===0?' id="g'+g+'"':'')+'>'+body+'</span>';
   }
   html+='<div class="ln">'+inner+'</div>';
@@ -659,7 +688,7 @@ async function renderPageEl(el){
  const juz=Q.data.juz[gs-1];
  el.style.minHeight='';
  el.innerHTML='<div class="pg-inner"><div class="pg-band"><span>'+nameTxt+'</span><span>الجزء '+ar(juz)+'</span></div>'+
-  '<div class="pg-body"><div class="pg-text'+(qcf?' qcf':'')+'"'+(qcf?' data-qcf="1" style="font-family:\'QCF'+p+'\',\'Amiri Quran\',serif"':'')+'>'+html+'</div></div>'+
+  '<div class="pg-body"><div class="pg-text'+(qcf?' qcf':'')+'"'+(qcf?' data-qcf="1" style="font-family:\'QCF'+p+'\',\'Amiri Quran\',serif"':(TMODE&&TFONT==='hafs'?' style="font-family:\'HafsLocal\',\'Amiri Quran\',serif"':''))+'>'+html+'</div></div>'+
   '<div class="pg-foot"><span>صفحة '+ar(p)+'</span><span>'+nameTxt+'</span></div></div>';
  window.__renderPage=renderPageEl;
  fitPage(el);
@@ -890,7 +919,8 @@ async function openAyah(g){
  const loc=locate(g), s=Q.data.s[loc.s];
  $('ayahRef').textContent='سورة '+s.plain+' · آية '+ar(loc.a)+' · الجزء '+ar(Q.data.juz[g-1])+' · صفحة '+ar(Q.data.page[g-1]);
  const raw=(Q.loadedJuz[Q.data.juz[g-1]]||[])[g-Q.juzStart[Q.data.juz[g-1]]];
- $('ayahText').textContent=raw?raw.replace(/<[^>]+>/g,''):s.a[loc.a-1];
+ const rawTxt=Array.isArray(raw)?raw.join(' '):(raw||'');
+ $('ayahText').textContent=rawTxt?rawTxt.replace(/<[^>]+>/g,''):s.a[loc.a-1];
  $('ayahTafsir').textContent='جارٍ تحميل التفسير…';
  openSheet('sheetAyah');
  try{ const t=await loadTafsir(); $('ayahTafsir').textContent=t.t[loc.s][loc.a-1]||'مفيش تفسير متاح للآية دي.'; }
