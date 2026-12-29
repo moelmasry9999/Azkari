@@ -425,6 +425,13 @@ body.dark #guestRegisterReminder p{color:#c9dccf!important}
 body.dark .dhikr-reminder-box h3{color:#9fd0b0}
 body.dark .dhikr-reminder-box p,body.dark .dhikr-reminder-box .hadith{color:#dfe9e2}
 body.dark .tracker-note,body.dark .progress-info{color:#cfe0d5}
+/* نطق التذكيرات */
+.speak-box .speak-test{border:0;border-radius:9px;padding:9px 18px;background:#287451;color:#fff;font:700 13px Cairo,sans-serif;cursor:pointer}
+.speak-box .speak-test:active{transform:translateY(1px)}
+.speak-box .speak-note{font-size:12px;color:#52685a;line-height:1.8}
+body.dark .speak-box .speak-note{color:#9db8a9}
+.azkari-speak-toast{position:fixed;left:12px;right:12px;top:12px;z-index:9999;display:flex;align-items:center;justify-content:center;gap:8px;background:#287451;color:#fff;border-radius:14px;padding:12px 16px;font:700 15px Cairo,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.18);opacity:0;transform:translateY(-12px);transition:opacity .25s ease,transform .25s ease;pointer-events:none;text-align:center}
+.azkari-speak-toast.show{opacity:1;transform:translateY(0)}
 </style>
 </head>
 
@@ -1696,6 +1703,17 @@ function renderPrayerTimesPanel(){
      <div id="ssStatus" class="ss-status"></div>
     </div>
    </div>
+   <div class="dhikr-reminder-box speak-box">
+    <h3>🗣️ التذكير بالصوت</h3>
+    <div class="salawat-settings">
+     <label class="ss-toggle"><input type="checkbox" id="speakOn"><span>ينطق التذكير بصوت</span></label>
+     <div class="ss-fields">
+      <button type="button" class="speak-test" id="speakTest">🔊 جرّب الصوت</button>
+     </div>
+     <div id="speakStatus" class="ss-status"></div>
+    </div>
+    <p class="speak-note">الصوت بيشتغل والموقع مفتوح في تاب، حتى لو التاب في الخلفية. لو قفلت الموقع خالص، الإشعار بيوصل من غير صوت، لأن المتصفح مايشغّلش صوت من غير صفحة مفتوحة.</p>
+   </div>
   <p>احسب مواقيت اليوم حسب موقعك، واضبط تنبيهًا قبل الشروق وقبل الغروب بنصف ساعة.</p>
   <div class="action-row">
    <button onclick="useDeviceLocation()">📍 تحديد موقعي تلقائيًا</button>
@@ -1708,6 +1726,7 @@ function renderPrayerTimesPanel(){
   <div id="prayerLocationStatus" class="muted">${prayerLocationLabel ? 'الموقع المحفوظ: '+escapePrayerHtml(prayerLocationLabel) : 'لم يتم تحديد الموقع بعد.'}</div>
   <div id="prayerTimesResult"><p class="muted">حدد موقعك أو اكتب اسم مدينتك لعرض المواقيت.</p></div>
 `;
+ azkariInitSpeakSettings();
  if(prayerCoordinates) fetchPrayerTimes(prayerCoordinates.lat,prayerCoordinates.lon,prayerLocationLabel || 'موقعي');
  else if(prayerCity) fetchPrayerTimesByCity(prayerCity);
  else showCachedPrayerTimesIfAvailable();
@@ -2000,6 +2019,204 @@ async function enablePrayerNotifications(){
   if(prayerTimesData){const sunrise=parsePrayerClock(prayerTimesData.Sunrise),sunset=parsePrayerClock(prayerTimesData.Sunset||prayerTimesData.Maghrib);schedulePrayerAlerts(new Date(sunrise-1800000),new Date(sunset-1800000));}
  }else alert('لم يتم السماح بالإشعارات. يمكنك تفعيلها من إعدادات الموقع في المتصفح.');
 }
+
+/* ===== نطق التذكيرات =====
+   الصوت بيشتغل والموقع مفتوح في تاب، حتى لو التاب في الخلفية.
+   لو الموقع مقفول خالص مفيش صوت: المتصفح مايشغّلش صوت من غير صفحة مفتوحة،
+   والإشعار اللي بيوصل من السيرفر بيظهر نص بس. */
+const AZKARI_SPEAK_KEY = 'azkari_speak_reminders_v1';
+const AZKARI_SPEAK_LINES = {
+ morning: 'أصبحنا وأصبح الملك لله',
+ evening: 'أمسينا وأمسى الملك لله',
+ salawat: 'اللهم صل وسلم على نبينا محمد'
+};
+/* تسجيل جاهز في مجلد audio بياخد الأولوية على النطق الآلي، وأول اسم موجود هو اللي يتشغّل */
+const AZKARI_REMINDER_CLIPS = {
+ morning: ['reminder-morning-alafasy'],
+ evening: ['reminder-evening-alafasy'],
+ salawat: ['reminder-salawat-alafasy']
+};
+let azkariVoices = [];
+let azkariSpeakToastTimer = null;
+let azkariClipEl = null;
+let azkariSpeakToken = 0;
+
+function azkariSpeakOn(){
+ try { return localStorage.getItem(AZKARI_SPEAK_KEY) !== '0'; } catch (e) { return true; }
+}
+function azkariSetSpeakOn(on){
+ try { localStorage.setItem(AZKARI_SPEAK_KEY, on ? '1' : '0'); } catch (e) {}
+ azkariUpdateSpeakStatus();
+ if (!on) azkariStopSpeaking();
+}
+function azkariLoadVoices(){
+ try { azkariVoices = (window.speechSynthesis && window.speechSynthesis.getVoices()) || []; } catch (e) { azkariVoices = []; }
+ return azkariVoices;
+}
+function azkariArabicVoice(){
+ const list = azkariVoices.length ? azkariVoices : azkariLoadVoices();
+ return list.find(v => /^ar[-_]?EG/i.test(v.lang || '')) || list.find(v => /^ar/i.test(v.lang || '')) || null;
+}
+if ('speechSynthesis' in window) {
+ azkariLoadVoices();
+ try { window.speechSynthesis.addEventListener('voiceschanged', () => { azkariLoadVoices(); azkariUpdateSpeakStatus(); }); }
+ catch (e) { window.speechSynthesis.onvoiceschanged = () => { azkariLoadVoices(); azkariUpdateSpeakStatus(); }; }
+}
+function azkariShowSpeakToast(text, failed){
+ let el = document.getElementById('azkariSpeakToast');
+ if (!el) {
+  el = document.createElement('div');
+  el.id = 'azkariSpeakToast';
+  el.className = 'azkari-speak-toast';
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
+  document.body.appendChild(el);
+ }
+ el.textContent = (failed ? '🔇 ' : '🔊 ') + text;
+ el.classList.add('show');
+ clearTimeout(azkariSpeakToastTimer);
+ azkariSpeakToastTimer = setTimeout(azkariHideSpeakToast, 8000);
+}
+function azkariScheduleHideToast(ms){
+ clearTimeout(azkariSpeakToastTimer);
+ azkariSpeakToastTimer = setTimeout(azkariHideSpeakToast, ms);
+}
+function azkariHideSpeakToast(){
+ clearTimeout(azkariSpeakToastTimer);
+ const el = document.getElementById('azkariSpeakToast');
+ if (el) el.classList.remove('show');
+}
+function azkariStopSpeaking(){
+ azkariSpeakToken++;
+ try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+ if (azkariClipEl) { try { azkariClipEl.pause(); azkariClipEl.currentTime = 0; } catch (e) {} azkariClipEl = null; }
+ azkariHideSpeakToast();
+}
+function azkariSpeakText(text){
+ if (!text || !azkariSpeakOn()) return false;
+ if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+  azkariShowSpeakToast('المتصفح ده مايدعمش نطق الكلام');
+  return false;
+ }
+ const synth = window.speechSynthesis;
+ const token = ++azkariSpeakToken;
+ try { synth.cancel(); } catch (e) {}
+ const u = new SpeechSynthesisUtterance(text);
+ u.lang = 'ar-EG';
+ u.rate = 0.92;
+ u.pitch = 1;
+ const voice = azkariArabicVoice();
+ if (voice) u.voice = voice;
+ /* النص يفضل ظاهر شوية بعد ما الصوت يخلص، عشان يعرف إيه اللي اتقال */
+ u.onend = () => { if (token === azkariSpeakToken) azkariScheduleHideToast(2500); };
+ u.onerror = (event) => {
+  if (token !== azkariSpeakToken) return;
+  const why = String((event && event.error) || '');
+  if (why === 'interrupted' || why === 'canceled') return;
+  /* الصوت ما اشتغلش على الجهاز: نسيب النص ظاهر ومعلّم إنه من غير صوت */
+  azkariShowSpeakToast(text, true);
+ };
+ azkariShowSpeakToast(text);
+ try { synth.speak(u); } catch (e) { azkariHideSpeakToast(); return false; }
+ return true;
+}
+/* يشغّل أول تسجيل متاح، ولو مفيش تسجيل أو فشل التشغيل ينطق النص */
+function azkariPlayClipOrSpeak(names, fallbackText){
+ if (!azkariSpeakOn()) return false;
+ const queue = (names || []).slice();
+ if (!queue.length) return azkariSpeakText(fallbackText);
+ const tryNext = () => {
+  const name = queue.shift();
+  if (!name) return azkariSpeakText(fallbackText);
+  const el = new Audio('./audio/' + name + '.mp3');
+  el.preload = 'auto';
+  azkariClipEl = el;
+  /* نسقط للنطق مرة واحدة بس، حتى لو play() و onerror فشلوا الاتنين */
+  let settled = false;
+  const fail = () => {
+   if (settled) return;
+   settled = true;
+   if (azkariClipEl === el) azkariClipEl = null;
+   tryNext();
+  };
+  el.onerror = fail;
+  el.onended = () => { if (azkariClipEl === el) azkariClipEl = null; azkariScheduleHideToast(2500); };
+  azkariShowSpeakToast(fallbackText);
+  let p = null;
+  try { p = el.play(); } catch (e) { fail(); return true; }
+  if (p && typeof p.catch === 'function') p.catch(fail);
+  return true;
+ };
+ return tryNext();
+}
+function azkariSpeakReminder(kind){
+ const line = AZKARI_SPEAK_LINES[kind];
+ if (!line) return false;
+ return azkariPlayClipOrSpeak(AZKARI_REMINDER_CLIPS[kind], line);
+}
+function azkariSpeakPrayer(name){
+ return azkariSpeakText('حان وقت أذان ' + name);
+}
+/* تذكير صوتي بمواعيد الصلاة الخمسة أثناء فتح الصفحة */
+let azkariPrayerSpeakTimer = null;
+function schedulePrayerSpeak(times){
+ if (azkariPrayerSpeakTimer) clearInterval(azkariPrayerSpeakTimer);
+ if (!times) return;
+ const names = [['Fajr', 'الفجر'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']];
+ const check = () => {
+  if (!azkariSpeakOn()) return;
+  const now = new Date();
+  for (const [key, label] of names) {
+   const m = String(times[key] || '').match(/(\d{1,2}):(\d{2})/);
+   if (!m) continue;
+   const target = new Date();
+   target.setHours(Number(m[1]), Number(m[2]), 0, 0);
+   const delta = now - target;
+   const storeKey = 'azkari_prayer_spoken_' + key + '_' + localDateKey();
+   if (delta >= 0 && delta < 3 * 60000 && !localStorage.getItem(storeKey)) {
+    localStorage.setItem(storeKey, '1');
+    azkariSpeakPrayer(label);
+   }
+  }
+ };
+ check();
+ azkariPrayerSpeakTimer = setInterval(check, 20000);
+}
+function azkariUpdateSpeakStatus(){
+ const box = document.getElementById('speakOn');
+ const el = document.getElementById('speakStatus');
+ if (box) box.checked = azkariSpeakOn();
+ if (!el) return;
+ if (!azkariSpeakOn()) { el.textContent = 'التذكير الصوتي متوقف.'; return; }
+ if (!('speechSynthesis' in window)) { el.textContent = 'المتصفح ده مايدعمش نطق الكلام.'; return; }
+ const v = azkariArabicVoice();
+ el.textContent = v ? ('الصوت: ' + v.name + ' (' + v.lang + ')')
+  : 'مفيش صوت عربي مثبّت على الجهاز، هيستخدم الصوت الافتراضي وممكن ينطق غلط.';
+}
+function azkariInitSpeakSettings(){
+ const box = document.getElementById('speakOn');
+ const test = document.getElementById('speakTest');
+ if (box) { box.checked = azkariSpeakOn(); box.onchange = () => azkariSetSpeakOn(box.checked); }
+ if (test) test.onclick = () => {
+  if (!azkariSpeakOn()) azkariSetSpeakOn(true);
+  azkariLoadVoices();
+  azkariSpeakReminder('morning');
+  azkariUpdateSpeakStatus();
+ };
+ azkariUpdateSpeakStatus();
+}
+/* إشعار من السيرفر وصل والموقع مفتوح: ننطقه كمان، مش نسيبه نص بس */
+if ('serviceWorker' in navigator) {
+ navigator.serviceWorker.addEventListener('message', (event) => {
+  const d = event.data || {};
+  if (d.type !== 'azkari-push') return;
+  const tag = String(d.tag || '');
+  const body = String(d.body || '');
+  if (tag.indexOf('salawat') !== -1) { azkariSpeakReminder('salawat'); return; }
+  if (tag.indexOf('reminder') !== -1) { azkariSpeakReminder(body.indexOf('الصباح') !== -1 ? 'morning' : 'evening'); }
+ });
+}
+
 function schedulePrayerAlerts(morningTime,eveningTime){
  if(prayerAlarmTimer)clearInterval(prayerAlarmTimer);
  const check=()=>{
@@ -2009,6 +2226,7 @@ function schedulePrayerAlerts(morningTime,eveningTime){
    const delta=now-target;
    if(delta>=0&&delta<5*60000&&!localStorage.getItem(key)){
     localStorage.setItem(key,'1');
+    azkariSpeakReminder(kind);
     if('Notification' in window&&Notification.permission==='granted')new Notification(title,{body,tag:key});
     else alert(title+'\n'+body);
    }
@@ -2317,6 +2535,7 @@ function schedulePrayerAlertsFromTimings(times){
  const sunset=parsePrayerClock(times?.Sunset||times?.Maghrib);
  if(!sunrise||!sunset)return;
  schedulePrayerAlerts(new Date(sunrise.getTime()-30*60000),new Date(sunset.getTime()-30*60000));
+ schedulePrayerSpeak(times);
 }
 // تحميل التاريخ ومواقيت اليوم تلقائيًا عند فتح الموقع.
 let autoPrayerLoadedForDate = "";
@@ -2380,6 +2599,7 @@ function updateProphetReminderStatus(message){
 async function showProphetReminderNotification(){
  const title='تذكير بالصلاة على النبي ﷺ';
  const body='اللهم صلِّ وسلم على نبينا محمد 🤍';
+ azkariSpeakReminder('salawat');
  try{
   if('serviceWorker' in navigator){
    const reg=await navigator.serviceWorker.ready;

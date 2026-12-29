@@ -1,4 +1,4 @@
-const CACHE_NAME = 'azkari-pwa-v106';
+const CACHE_NAME = 'azkari-pwa-v107';
 const AZKARI_ABS_URL = 'https://moelmasry9999.github.io/Azkari/';
 
 const CORE_ASSETS = [
@@ -157,7 +157,16 @@ self.addEventListener('push', event => {
     renotify: true,
     data: { url: d.url || AZKARI_ABS_URL }
   };
-  event.waitUntil(self.registration.showNotification(title, opts));
+  event.waitUntil((async () => {
+    try { await self.registration.showNotification(title, opts); } catch (e) {}
+    /* بلّغ أي تاب مفتوح للموقع بالنص اللي وصل، عشان الصفحة تنطقه */
+    try {
+      const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const c of list) {
+        try { c.postMessage({ type: 'azkari-push', title, body: opts.body, tag: opts.tag }); } catch (e) {}
+      }
+    } catch (e) {}
+  })());
 });
 
 self.addEventListener('notificationclick', event => {
